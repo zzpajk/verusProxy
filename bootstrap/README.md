@@ -18,6 +18,8 @@ forever. The dashboard's scan (Find phones) then finds it, and **Set up phone** 
 | `build.sh` | builds the zip with this farm's settings, keys and APKs |
 | `test/stub-run.sh` | runs the script on a computer with Android's commands stubbed |
 
+Autoboot: install magisk-autoboot -simple on Galaxy S8, the standard build on every other model; the farm's Apply installs the right one. This module does the same for a new phone.
+
 On the phone: log `/data/adb/farm-bootstrap/log.txt`, state `/data/adb/farm-bootstrap/status`.
 Remove the module in the Magisk app (or `rm -rf /data/adb/modules/farm-bootstrap`) to stop it;
 ADB keys, settings and apps stay.
