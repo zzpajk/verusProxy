@@ -14,6 +14,7 @@ else
   ui_print "! No adb_keys in this zip: ADB will ask on the screen"
 fi
 [ -s "$MODPATH/ssh_keys" ] && ui_print "- SSH keys for Termux: $(grep -c . "$MODPATH/ssh_keys")"
+[ -f "$MODPATH/modules/autoboot.list" ] && ui_print "- magisk-autoboot: $(awk '{print $1}' "$MODPATH/modules/autoboot.list" | tr '\n' ' ')(phone picks by model)"
 ui_print "- Apps to install: $(ls "$MODPATH/apks" 2>/dev/null | tr '\n' ' ')"
 [ "$API" -lt 30 ] 2>/dev/null && ui_print "! Android API $API: joining WiFi needs Android 11+, connect it by hand"
 

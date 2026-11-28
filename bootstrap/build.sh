@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the farm-bootstrap Magisk module zip with this farm's WiFi, ADB keys and Termux APKs.
 #
-#   bootstrap/build.sh [--conf FILE] [--key FILE]... [--apks DIR] [--no-apks] [--out FILE]
+#   bootstrap/build.sh [--conf FILE] [--key FILE]... [--apks DIR] [--no-apks] [--autoboot DIR] [--out FILE]
 #
 # Defaults (all gitignored, the zip holds the WiFi password: keep it off GitHub):
 #   --conf  bootstrap/local/farm.conf          copy of bootstrap/module/farm.conf.example, filled in
@@ -12,6 +12,7 @@
 #           the user the dashboard's adb runs as, or pass ~verusproxy/.android/adbkey.pub)
 #   --apks  bootstrap/local/apks, else data/apks
 #           Termux, Termux:Boot, Termux:API (all from the same source: GitHub build or F-Droid)
+#   --autoboot bootstrap/local/autoboot         magisk-autoboot zips: the "-simple" one (S8) and the ordinary one
 #   --out   data/bootstrap/farm-bootstrap-<version>.zip
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,6 +23,7 @@ KEYS=()
 [ -f "$HOME/.android/adbkey.pub" ] && KEYS+=("$HOME/.android/adbkey.pub")
 APKS=
 NOAPKS=0
+AUTOBOOT=$ROOT/bootstrap/local/autoboot
 OUT=
 
 while [ $# -gt 0 ]; do
@@ -30,6 +32,7 @@ while [ $# -gt 0 ]; do
     --key) KEYS+=("$2"); shift 2 ;;
     --apks) APKS=$2; shift 2 ;;
     --no-apks) NOAPKS=1; shift ;;
+    --autoboot) AUTOBOOT=$2; shift 2 ;;
     --out) OUT=$2; shift 2 ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option $1" >&2; exit 1 ;;
@@ -112,6 +115,25 @@ if [ $NOAPKS = 0 ]; then
   cp "$APKS/$boot" "$STAGE/apks/2-com.termux.boot.apk"
   [ -n "$api" ] && cp "$APKS/$api" "$STAGE/apks/3-com.termux.api.apk"
   echo "apks ($(src "$termux")): $termux, $boot${api:+, $api}"
+fi
+
+# magisk-autoboot (github.com/anasfanani/magisk-autoboot releases): the "-simple" zip is for
+# Samsung S8 (SM-G950*), the ordinary one for every other model. Put both in the --autoboot folder;
+# the phone picks one by its model.
+mkdir -p "$STAGE/modules"
+if [ -d "$AUTOBOOT" ]; then
+  for kind in simple ordinary; do
+    if [ $kind = simple ]; then f=$(ls "$AUTOBOOT" | grep -i 'autoboot.*simple.*\.zip$' | sort -V | tail -1)
+    else f=$(ls "$AUTOBOOT" | grep -i 'autoboot.*\.zip$' | grep -vi simple | sort -V | tail -1); fi
+    [ -n "$f" ] || { echo "warning: no $kind magisk-autoboot zip in $AUTOBOOT" >&2; continue; }
+    id=$(unzip -p "$AUTOBOOT/$f" module.prop 2>/dev/null | sed -n 's/^id=//p' | tr -d '\r')
+    [ -n "$id" ] || { echo "$AUTOBOOT/$f: not a Magisk module (no id in module.prop)" >&2; exit 1; }
+    cp "$AUTOBOOT/$f" "$STAGE/modules/autoboot-$kind.zip"
+    echo "$kind $id" >> "$STAGE/modules/autoboot.list"
+    echo "autoboot ($kind): $f (module id $id)"
+  done
+else
+  echo "warning: no magisk-autoboot folder $AUTOBOOT, phones will not power on by themselves" >&2
 fi
 
 mkdir -p "$(dirname "$OUT")"

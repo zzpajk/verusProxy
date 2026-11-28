@@ -6,13 +6,15 @@
 # Every boot: ADB over WiFi on, WiFi joined, screen kept on.
 # Until done (each step is retried on the next boot until it worked): setup wizard off, lock screen
 # off, developer options, Termux apps installed and opened once, Magisk root for ADB shell and
-# Termux, battery optimisation off, a small Termux:Boot script, the farm's SSH keys. The rest (packages, SSH, miner,
+# Termux, battery optimisation off, magisk-autoboot (-simple on S8), a small Termux:Boot script,
+# the farm's SSH keys. The rest (packages, SSH, miner,
 # farm profile) is the dashboard's "Set up phone" once its scan finds the phone on ADB_PORT.
 
 MODDIR=${0%/*}
 STATE=${FARM_STATE:-/data/adb/farm-bootstrap}   # overridable for bootstrap/test/stub-run.sh
 LOG=$STATE/log.txt
 T=${FARM_TERMUX:-/data/data/com.termux/files}
+ADB=${FARM_ADB:-/data/adb}
 mkdir -p "$STATE"
 chmod 0700 "$STATE"
 
@@ -163,6 +165,28 @@ root_grants() {
   fi
 }
 
+# magisk-autoboot: the "-simple" build on Samsung S8 (SM-G950*), the ordinary one
+# on every other model. Magisk activates it at the next boot.
+autoboot_kind() {
+  case "$(getprop ro.product.model)" in SM-G950*) echo simple ;; *) echo ordinary ;; esac
+}
+autoboot() {
+  [ -f "$MODDIR/modules/autoboot.list" ] || return 0
+  done_step autoboot && return 0
+  kind=$(autoboot_kind)
+  id=$(awk -v k="$kind" '$1 == k { print $2 }' "$MODDIR/modules/autoboot.list")
+  zip=$MODDIR/modules/autoboot-$kind.zip
+  [ -n "$id" ] && [ -f "$zip" ] || { log "autoboot: no $kind zip in this build"; return 1; }
+  if [ -d "$ADB/modules/$id" ] || [ -d "$ADB/modules_update/$id" ]; then mark autoboot; return 0; fi
+  log "autoboot: installing the $kind build ($id) for $(getprop ro.product.model)"
+  out=$(magisk --install-module "$zip" 2>&1)
+  if [ -d "$ADB/modules_update/$id" ] || [ -d "$ADB/modules/$id" ]; then
+    mark autoboot; touch "$STATE/reboot-needed"; log "autoboot: installed, active after the next reboot"
+  else
+    log "autoboot: install FAILED: $(echo "$out" | tail -3 | tr '\n' ' ')"; return 1
+  fi
+}
+
 battery() {
   on "$BATTERY_WHITELIST" || return 0
   for p in com.termux com.termux.boot com.termux.api; do
@@ -213,6 +237,7 @@ status() {
     echo "adb_port=$ADB_PORT"
     echo "proxy=$PROXY_HOST"
     echo "done=$([ -f "$STATE/done" ] && echo 1 || echo 0)"
+    echo "reboot_needed=$([ -f "$STATE/reboot-needed" ] && echo 1 || echo 0)"
     echo "steps=$(cd "$STATE" && ls ok.* 2>/dev/null | sed 's/^ok\.//' | tr '\n' ' ')"
     for p in com.termux com.termux.boot com.termux.api; do installed "$p" && echo "app=$p"; done
   } > "$STATE/status"
@@ -232,6 +257,7 @@ run() {
     termux_first_open && boot_first_open
     root_grants      # Termux may have been installed just now
     battery
+    autoboot
     boot_script
     ssh_keys
     all=1
@@ -243,6 +269,7 @@ run() {
     on "$ROOT_SHELL" && { done_step rootshell || all=0; }
     on "$ROOT_TERMUX" && installed com.termux && { done_step roottermux || all=0; }
     installed com.termux && { done_step bootscript || all=0; }
+    [ -f "$MODDIR/modules/autoboot.list" ] && { done_step autoboot || all=0; }
     [ -s "$MODDIR/ssh_keys" ] && installed com.termux && { done_step sshkeys || all=0; }
     if [ $all = 1 ]; then touch "$STATE/done"; log "done: ready for the dashboard's Set up phone"; else log "not done yet, the rest runs next boot"; fi
   fi
@@ -258,7 +285,7 @@ fi
 trap 'rm -rf "$STATE/lock"' EXIT
 
 case "$1" in
-  boot) wait_boot; run ;;
+  boot) rm -f "$STATE/reboot-needed"; wait_boot; run ;;   # a boot activates what was installed before it
   run) run; cat "$STATE/status" ;;
   *) echo "usage: $0 boot|run|status"; exit 1 ;;
 esac
