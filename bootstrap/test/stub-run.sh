@@ -41,7 +41,7 @@ check "setprop service.adb.tcp.port 5555" "ADB port set"
 check "settings put global device_provisioned 1" "setup wizard off"
 check "VALUES(2000,2,0,1,0)" "root for ADB shell"
 check "am start -n com.termux.boot/.BootActivity" "Termux:Boot opened"
-case "$MODEL" in SM-G950*) ab=simple ;; *) ab=ordinary ;; esac
+case "$MODEL" in SM-G950*|SM-G955*) ab=simple ;; *) ab=ordinary ;; esac
 check "magisk --install-module $W/mod/modules/autoboot-$ab.zip" "$MODEL gets the $ab magisk-autoboot"
 [ -f "$W/termux/files/home/.termux/boot/farm-bootstrap" ] && echo "ok   boot script written" || { echo "FAIL boot script"; fail=1; }
 grep -q "AAAAFAKE" "$W/termux/files/home/.ssh/authorized_keys" 2>/dev/null && echo "ok   SSH key added" || { echo "FAIL SSH key"; fail=1; }

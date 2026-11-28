@@ -165,10 +165,10 @@ root_grants() {
   fi
 }
 
-# magisk-autoboot: the "-simple" build on Samsung S8 (SM-G950*), the ordinary one
+# magisk-autoboot: the "-simple" build on Samsung S8 and S8+ (SM-G950*, SM-G955*), the ordinary one
 # on every other model. Magisk activates it at the next boot.
 autoboot_kind() {
-  case "$(getprop ro.product.model)" in SM-G950*) echo simple ;; *) echo ordinary ;; esac
+  case "$(getprop ro.product.model)" in SM-G950*|SM-G955*) echo simple ;; *) echo ordinary ;; esac
 }
 autoboot() {
   [ -f "$MODDIR/modules/autoboot.list" ] || return 0

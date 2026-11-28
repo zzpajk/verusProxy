@@ -118,7 +118,7 @@ if [ $NOAPKS = 0 ]; then
 fi
 
 # magisk-autoboot (github.com/anasfanani/magisk-autoboot releases): the "-simple" zip is for
-# Samsung S8 (SM-G950*), the ordinary one for every other model. Put both in the --autoboot folder;
+# Samsung S8 and S8+ (SM-G950*, SM-G955*), the ordinary one for every other model. Put both in the --autoboot folder;
 # the phone picks one by its model.
 mkdir -p "$STAGE/modules"
 if [ -d "$AUTOBOOT" ]; then

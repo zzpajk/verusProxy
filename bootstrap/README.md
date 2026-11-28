@@ -13,12 +13,12 @@ forever. The dashboard's scan (Find phones) then finds it, and **Set up phone** 
 | `module/farm-bootstrap.sh` | every boot: ADB on 5555, WiFi (`cmd wifi connect-network`, Android 11+), screen on. Until done: setup wizard, lock screen, developer options, install APKs, Magisk root for ADB shell + Termux, battery optimisation off, open Termux and Termux:Boot once, small Termux:Boot script. A step that fails is tried again at the next boot. |
 | keys | ADB and SSH keys come from `farm.defaults.adbKeys` / `sshKeys` in `config.local.json`, the same list the phones keep syncing from the box, plus `bootstrap/local/adb_keys` and the build user's `~/.android/adbkey.pub` |
 | `module/boot/` | first-boot hook added to the boot image for the one-session flash (below) |
-| autoboot | installs magisk-autoboot with `magisk --install-module`: the `-simple` build on S8 (SM-G950*), the ordinary build on other models. It is active from the next reboot (`reboot_needed=1` in the status file until then). |
+| autoboot | installs magisk-autoboot with `magisk --install-module`: the `-simple` build on S8 and S8+ (SM-G950*, SM-G955*), the ordinary build on other models. It is active from the next reboot (`reboot_needed=1` in the status file until then). |
 | `module/termux-boot/farm-bootstrap` | wake lock + sshd until Apply profile writes `verusproxy-setup`, then deletes itself |
 | `build.sh` | builds the zip with this farm's settings, keys and APKs |
 | `test/stub-run.sh` | runs the script on a computer with Android's commands stubbed |
 
-Autoboot: install magisk-autoboot -simple on Galaxy S8, the standard build on every other model; the farm's Apply installs the right one. This module does the same for a new phone.
+Autoboot: install magisk-autoboot -simple on Galaxy S8 and S8+, the standard build on every other model; the farm's Apply installs the right one. This module does the same for a new phone.
 
 On the phone: log `/data/adb/farm-bootstrap/log.txt`, state `/data/adb/farm-bootstrap/status`.
 Remove the module in the Magisk app (or `rm -rf /data/adb/modules/farm-bootstrap`) to stop it;
@@ -33,7 +33,7 @@ cp bootstrap/module/farm.conf.example bootstrap/local/farm.conf   # fill in WIFI
 # the laptop's key: copy the line from %USERPROFILE%\.android\adbkey.pub on Windows
 echo 'QAAAA...= eek@laptop' >> bootstrap/local/adb_keys
 # magisk-autoboot zips from github.com/anasfanani/magisk-autoboot/releases: both the "-simple"
-# one (Samsung S8, SM-G950*) and the ordinary one (every other model); each phone picks its own
+# one (Samsung S8 and S8+, SM-G950* / SM-G955*) and the ordinary one (every other model); each phone picks its own
 mkdir -p bootstrap/local/autoboot && cp magisk-autoboot-*.zip bootstrap/local/autoboot/
 # Termux, Termux:Boot, Termux:API APKs (GitHub build = current standard), arm64-v8a or universal
 cp termux-app_*arm64-v8a.apk termux-boot-app_*.apk termux-api-app_*.apk bootstrap/local/apks/
