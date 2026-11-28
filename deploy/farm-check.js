@@ -66,7 +66,7 @@ const adb = new Adb(config);
             let f = config.farm || {};
             let proxyUrl = f.proxyUrl || ('http://' + (Object.values(require('os').networkInterfaces()).flat().find(a => a && (a.family === 'IPv4' || a.family === 4) && !a.internal) || {}).address + ':' + ((config.dashboard || {}).port || 8080));
             let runnerScript = null; try { runnerScript = fs.readFileSync(path.join(dataDir, 'runner', 'phone-runner.sh'), 'utf8'); } catch (e) {}
-            let p = planFixes(r, prof.profile, prof.stamp, { minerPath: (config.miner || {}).path, proxyUrl, runnerName, runnerScript, runnerRepo: prof.profile.runnerRepo, keys: keyList });
+            let p = planFixes(r, prof.profile, prof.stamp, { minerPath: (config.miner || {}).path, proxyUrl, runnerName, runnerScript, runnerRepo: prof.profile.runnerRepo, keys: keyList, model: w.inv && w.inv.model });
             console.log(`\n  Apply profile (dry run, nothing was run): ${p.steps.length} step(s)`);
             for (let s of p.steps) {
                 let cmd = s.cmd.replace(/echo [A-Za-z0-9+\/=]{200,} \|/, m => 'echo <' + (m.length - 7) + ' chars of base64> |');

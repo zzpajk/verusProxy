@@ -105,7 +105,9 @@
             "runner": true,
             "runnerRepo": "git@github.com:zzpajk/verus-phone-jobs.git",
             "adbKeys": [],
-            "sshKeys": []
+            "sshKeys": [],
+            "magiskAutoboot": "auto",
+            "magiskAutobootVersion": "v2.0.0"
         },
         "proxyUrl": "",
         "groups": {},
