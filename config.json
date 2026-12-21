@@ -107,7 +107,8 @@
             "adbKeys": [],
             "sshKeys": [],
             "magiskAutoboot": "auto",
-            "magiskAutobootVersion": "v2.0.0"
+            "magiskAutobootVersion": "v2.0.0",
+            "wallet": ""
         },
         "proxyUrl": "",
         "groups": {},
