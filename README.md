@@ -398,7 +398,7 @@ Then use the **Remote commands** panel below the device table: pick the devices 
 | `timeoutSec` | `60` | a device's command is stopped after this |
 | `parallel` | `10` | devices worked on at the same time |
 | `allowCustomCommands` | `true` | `false` = only the saved `presets` can be run |
-| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer | `{ "name": "...", "command": "..." }` buttons |
+| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer, GitHub deploy key | `{ "name": "...", "command": "..." }` buttons |
 
 A useful preset to add, with your own start command: `{ "name": "Restart ccminer", "command": "pkill -f ccminer; sleep 2; cd ~/ccminer && nohup ./ccminer -c config.json > miner.log 2>&1 & echo restarted" }`. Anything that should keep running after the command returns needs `nohup … &` like this, otherwise it stops when the SSH session closes.
 
