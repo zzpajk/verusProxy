@@ -239,6 +239,8 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 
 **Magisk autoboot** ([anasfanani/magisk-autoboot](https://github.com/anasfanani/magisk-autoboot/releases)): the phone switches itself on when power returns. The **-simple** build works on the Galaxy S8 and S8+ (SM-G950, SM-G955); every other model needs the standard build. Profile `magiskAutoboot`: `"auto"` (by model, default), `"simple"`, `"standard"` or `"none"`; `magiskAutobootVersion` (`v2.0.0`). The setup check reads `/data/adb/modules/*autoboot*` (version, which build, enabled). Apply / Set up phone install the right zip (downloaded once to `data/modules`, SHA-256 checked) with `magisk --install-module`; it becomes active at the next reboot, which the farm never does by itself.
 
+**Termux packages** (Termux miners, always on): the setup check starts `git`, `ssh` and `curl` from Termux as root and flags any that no longer start. That happens after a partial `pkg install` upgrades one package past the libraries the phone has (for example `CANNOT LINK EXECUTABLE "git": library "libcrypto.so.4" not found`), which stops the benchmark runner from pulling and pushing. Apply fixes it with a full package upgrade (`apt-get full-upgrade`, keeping config files), run as the Termux user over ADB root (SSH when there is no ADB root). Mining keeps running. Set up phone and miner builds also upgrade all packages before installing any, so this does not happen again.
+
 **Keys (phones run headless and cannot approve a key on the screen).** Every phone on the farm accepts the ADB and SSH keys in the box's list, kept in sync by the setup check and Apply:
 - `farm.defaults.adbKeys` / `farm.defaults.sshKeys` in `config.local.json` (a list of lines, or one string with a key per line; group and device entries add to them), and/or the files `data/keys/adb_keys.txt` and `data/keys/authorized_keys.txt` (one key per line, `#` comments).
 - The box's own keys (`~/.android/adbkey.pub`, `~/.ssh/id_ed25519.pub`) are always included.
@@ -398,7 +400,7 @@ Then use the **Remote commands** panel below the device table: pick the devices 
 | `timeoutSec` | `60` | a device's command is stopped after this |
 | `parallel` | `10` | devices worked on at the same time |
 | `allowCustomCommands` | `true` | `false` = only the saved `presets` can be run |
-| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer | `{ "name": "...", "command": "..." }` buttons |
+| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer, GitHub deploy key | `{ "name": "...", "command": "..." }` buttons |
 
 A useful preset to add, with your own start command: `{ "name": "Restart ccminer", "command": "pkill -f ccminer; sleep 2; cd ~/ccminer && nohup ./ccminer -c config.json > miner.log 2>&1 & echo restarted" }`. Anything that should keep running after the command returns needs `nohup … &` like this, otherwise it stops when the SSH session closes.
 

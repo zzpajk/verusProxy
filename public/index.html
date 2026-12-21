@@ -250,6 +250,12 @@ select.gsel.none { color: var(--muted); }
 .rootb { font-size: 12.5px; }
 td.name .namebtn { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
 td.name .namebtn:hover { text-decoration: underline; }
+td.name .wname { color: var(--muted); font-size: 11.5px; margin-left: 6px; font-weight: 400; }
+.keys-dlg { max-width: 760px; width: 92vw; border: 0; box-shadow: 0 0 0 1px var(--ring); border-radius: 10px; padding: 16px; background: var(--surface); color: var(--ink); }
+.keys-dlg::backdrop { background: rgba(0,0,0,0.35); }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
+.keys-dlg h3 { margin-top: 0; }
+.dr-key { width: 100%; box-sizing: border-box; font-size: 11.5px; min-height: 0; height: 64px; word-break: break-all; }
 td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 29; display: none; }
 .scrim.open { display: block; }
@@ -523,7 +529,7 @@ const hashOf = (w) => state.metric === 'rep' ? (w.repHashrate ?? null) : w.effHa
 const COLS = [
   { key: 'plot', label: '', nosort: true, fixed: true },
   { key: 'status', label: 'Status', val: w => ({ online: 0, reconnecting: 1, stale: 2, elsewhere: 3, idle: 4, offline: 5 })[w.status] },
-  { key: 'name', label: 'Worker', val: w => w.name.toLowerCase(), fixed: true },
+  { key: 'name', label: 'Name', val: w => dname(w).toLowerCase(), fixed: true },
   { key: 'group', label: 'Group', val: w => w.group ? w.group.toLowerCase() : null },
   { key: 'make', label: 'Make', val: w => (w.make || '').toLowerCase() },
   { key: 'model', label: 'Model', val: w => (w.model || '').toLowerCase() },
@@ -609,7 +615,7 @@ function filtered() {
     if (f.root && (w.root || 'unknown') !== f.root) return false;
     if (f.setup && setupState(w) !== f.setup) return false;
     if (f.q) {
-      const hay = [w.name, w.group, w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
+      const hay = [w.name, w.label, w.group, w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -890,9 +896,10 @@ function renderTable() {
         }
         case 'name': {
           const td = cell(tr, '', 'name');
-          const nb = document.createElement('button'); nb.className = 'namebtn'; nb.textContent = w.name; nb.title = 'Details and actions for ' + w.name;
+          const nb = document.createElement('button'); nb.className = 'namebtn'; nb.textContent = dname(w); nb.title = 'Details and actions for ' + dname(w) + (w.label ? ' (worker ' + w.name + ')' : '');
           nb.addEventListener('click', () => openDrawer(w.name));
           td.appendChild(nb);
+          if (w.label) { const s = document.createElement('span'); s.className = 'wname mono'; s.textContent = w.name; s.title = 'Worker name the miner logs in with'; td.appendChild(s); }
           if (w.dupOf && w.dupOf.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'same phone as ' + w.dupOf.join(', '); s.title = 'Same Android ID: probably one phone under two names. Remove the old one.'; td.appendChild(s); }
           else if (w.sameName && w.sameName.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'name also used by ' + w.sameName.length + ' other'; s.title = SAME_NAME(w); td.appendChild(s); }
           const col = seriesColorFor(w.name);
@@ -1508,6 +1515,49 @@ function showTab(t) {
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
 function syncToolsEmpty() { $('toolsEmpty').hidden = !($('sshCard').hidden && $('mvCard').hidden); }
 
+// ---------- GitHub deploy keys the benchmark runners wait for ----------
+function deployKeyUrl(repo) {
+  const m = /github\.com[:\/]([^\/\s]+)\/([^\/\s]+?)(\.git)?$/.exec(String(repo || ''));
+  return m ? 'https://github.com/' + m[1] + '/' + m[2] + '/settings/keys/new' : null;
+}
+function deployKeyTitle(w) { const k = w.farm.deployKey.key, m = / verus-jobs-(\S+)$/.exec(k); return m ? m[1] : w.name; }
+function copyText(text, el) {
+  const done = () => { if (el) { const t = el.textContent; el.textContent = 'Copied'; setTimeout(() => { el.textContent = t; }, 1500); } };
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(done, () => {});
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+}
+// a box with the key(s), Copy, and the GitHub page where deploy keys are added
+function deployKeyBox(ws) {
+  const box = document.createElement('div');
+  const msg = document.createElement('div'); msg.className = 'dr-msg';
+  msg.textContent = ws.length === 1
+    ? 'The benchmark runner waits for GitHub to accept this key. On GitHub: Add deploy key, title ' + deployKeyTitle(ws[0]) + ', paste the key, tick "Allow write access". Then Apply profile starts the runner.'
+    : ws.length + ' runners wait for GitHub to accept their keys. On GitHub add each line as a deploy key: the title is the first word, the key is the rest; tick "Allow write access".';
+  const ta = document.createElement('textarea'); ta.className = 'mono dr-key'; ta.readOnly = true; ta.spellcheck = false;
+  ta.value = ws.length === 1 ? ws[0].farm.deployKey.key : ws.map(w => deployKeyTitle(w) + ' ' + w.farm.deployKey.key).join('\n');
+  if (ws.length > 1) ta.style.height = Math.min(360, 24 + ws.length * 34) + 'px';
+  ta.addEventListener('focus', () => ta.select());
+  const row = document.createElement('div'); row.className = 'dr-actions';
+  const cp = document.createElement('button'); cp.className = 'btn small'; cp.textContent = ws.length === 1 ? 'Copy key' : 'Copy all';
+  cp.addEventListener('click', () => copyText(ta.value, cp)); row.appendChild(cp);
+  if (ws.length === 1) { const ct = document.createElement('button'); ct.className = 'btn small'; ct.textContent = 'Copy title'; ct.addEventListener('click', () => copyText(deployKeyTitle(ws[0]), ct)); row.appendChild(ct); }
+  const url = deployKeyUrl(ws[0].farm.deployKey.repo);
+  if (url) { const a = document.createElement('a'); a.className = 'btn small'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open GitHub deploy keys ↗'; row.appendChild(a); }
+  box.append(msg, ta, row);
+  return box;
+}
+function showDeployKeys() {
+  const ws = (state.stats ? state.stats.workers : []).filter(w => w.farm && w.farm.deployKey);
+  if (!ws.length) return;
+  const dlg = document.createElement('dialog'); dlg.className = 'keys-dlg';
+  const h = document.createElement('h3'); h.textContent = 'Deploy keys waiting for GitHub (' + ws.length + ')';
+  const close = document.createElement('button'); close.className = 'btn small'; close.textContent = 'Close'; close.addEventListener('click', () => dlg.close());
+  dlg.append(h, deployKeyBox(ws), close);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.appendChild(dlg); dlg.showModal();
+}
+
 // ---------- setup summary strip ----------
 function renderSetupStrip() {
   const ws = state.stats ? state.stats.workers : [];
@@ -1517,7 +1567,8 @@ function renderSetupStrip() {
   const strip = $('setupStrip');
   strip.hidden = total === 0;
   if (!total) return;
-  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '');
+  const keysWaiting = ws.filter(w => w.farm && w.farm.deployKey).length;
+  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting;
   if (strip.dataset.sig === sig) return;
   strip.dataset.sig = sig; strip.textContent = '';
   const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Farm setup'; strip.appendChild(l);
@@ -1534,6 +1585,11 @@ function renderSetupStrip() {
   ap.disabled = !c.drifted || !!state.applyBusy || !(state.stats.registry && state.stats.registry.adb && state.stats.registry.adb.enabled);
   ap.title = 'Works out the fixes for every drifted phone, shows them all, and runs them only after you confirm';
   ap.addEventListener('click', applyToDrifted);
+  if (keysWaiting) {
+    const kb = document.createElement('button'); kb.className = 'btn small'; kb.textContent = 'Deploy keys (' + keysWaiting + ')…';
+    kb.title = 'Benchmark runners waiting for GitHub to accept their deploy key: see and copy the keys';
+    kb.addEventListener('click', showDeployKeys); strip.appendChild(kb);
+  }
   strip.appendChild(ap);
 }
 async function applyToDrifted() {
@@ -1626,7 +1682,7 @@ function fillSshTargets() {
   const ws = state.stats ? state.stats.workers : [];
   const opts = [['shown', 'Devices shown in the table (' + filtered().length + ')']];
   for (const g of groupNames()) opts.push(['g:' + g, 'Group: ' + g + ' (' + ws.filter(w => w.group === g).length + ')']);
-  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + w.name + (w.status === 'offline' ? ' (offline)' : '')]);
+  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + dname(w) + (w.label ? ' (' + w.name + ')' : '') + (w.status === 'offline' ? ' (offline)' : '')]);
   const sig = opts.map(o => o.join('=')).join('|');
   if (sel.dataset.sig !== sig) {
     sel.dataset.sig = sig; sel.textContent = '';
@@ -1887,6 +1943,7 @@ async function forget(name) {
   loadStats();
 }
 // ---------- device registry: details drawer ----------
+function dname(w) { return (w && (w.label || w.name)) || ''; }
 async function regAction(path, body) {
   if (state.demo) return Demo.regAction(path, body || {});
   try {
@@ -1962,7 +2019,7 @@ function renderDrawer() {
   d.textContent = '';
   const head = document.createElement('div'); head.className = 'dr-head';
   const ttl = document.createElement('div');
-  const h = document.createElement('h2'); h.textContent = state.drawer; ttl.appendChild(h);
+  const h = document.createElement('h2'); h.textContent = w ? dname(w) : state.drawer; ttl.appendChild(h);
   const close = document.createElement('button'); close.className = 'dr-close'; close.textContent = '×'; close.setAttribute('aria-label', 'Close'); close.addEventListener('click', closeDrawer);
   head.append(ttl, close); d.appendChild(head);
   if (!w) { const p = document.createElement('div'); p.className = 'dr-msg'; p.textContent = 'This device is no longer in the list.'; d.appendChild(p); return; }
@@ -1970,7 +2027,7 @@ function renderDrawer() {
   const sub = document.createElement('div'); sub.className = 'sub';
   const [sc, sl] = STATUS[w.status] || STATUS.offline;
   sub.appendChild(dot(sc, sl, 'status'));
-  const desc = [w.make, w.marketName || w.model, w.os].filter(Boolean).join(' · ');
+  const desc = [w.label ? 'worker ' + w.name : null, w.make, w.marketName || w.model, w.os].filter(Boolean).join(' · ');
   if (desc) sub.appendChild(document.createTextNode('  ·  ' + desc));
   ttl.appendChild(sub);
   if (w.dupOf && w.dupOf.length) { const x = document.createElement('div'); x.className = 'dr-warn'; x.textContent = 'Same phone (same Android ID) as ' + w.dupOf.join(', ') + '. Probably renamed or added twice: remove the name you no longer use.'; d.appendChild(x); }
@@ -1986,6 +2043,11 @@ function renderDrawer() {
     renderDrawer();
     return r;
   };
+  btn('Rename', 'Give this device a name on the dashboard. The miner keeps its worker name (' + w.name + ') at the pool.', async () => {
+    const to = prompt('Name for ' + w.name + ' on the dashboard (empty = use the worker name):', w.label || '');
+    if (to === null || to.trim() === (w.label || '')) return;
+    await run('Renaming', 'devices/label', { worker: w.name, label: to.trim() }, (r) => r.label ? 'Now shown as ' + r.label + '.' : 'Shown by its worker name again.');
+  });
   if (adbOn) {
     btn('Refresh info', 'Read make, model, Android, root, apps and battery over ADB now', () => run('Reading device info', 'registry/refresh', { workers: [w.name] }, (r) => r.results && r.results[0] && r.results[0].ok ? 'Device info updated.' : (r.results && r.results[0] ? r.results[0].error : 'done')));
     btn('Reconnect ADB', 'Drop and re-open the ADB connection', () => run('Reconnecting', 'registry/reconnect', { worker: w.name }, (r) => 'ADB: ' + r.state));
@@ -2066,6 +2128,7 @@ function renderDrawer() {
         rows.push([i.label, el]);
       }
       d.appendChild(factList(rows));
+      if (f.deployKey) { const hk = document.createElement('h3'); hk.textContent = 'GitHub deploy key'; d.appendChild(hk); d.appendChild(deployKeyBox([w])); }
       if (!f.root) { const x = document.createElement('div'); x.className = 'dr-msg'; x.textContent = 'Checked without root (the ADB shell has no root here), so some items could not be read.'; d.appendChild(x); }
     }
     if (adbOn) {
@@ -2302,7 +2365,7 @@ function renderMiner() {
   const oldN = ws.filter(w => { const b = w.minerBin; return b && b.sha && !(l && b.build && b.build.commit === l.commit); }).length;
   if (l && l.commit) opts.push(['old', 'Devices not on the newest build (' + oldN + ')']);
   for (const g of groupNames()) opts.push(['g:' + g, 'Group: ' + g + ' (' + ws.filter(w => w.group === g).length + ')']);
-  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + w.name]);
+  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + dname(w) + (w.label ? ' (' + w.name + ')' : '')]);
   fillOptions($('mvTarget'), opts, state.mvPendingTarget); state.mvPendingTarget = null;
   const acts = [['build', 'Build newest ' + mi.branch + (l && l.commit ? ' (' + l.commit.slice(0, 7) + ')' : '') + ' on each phone']];
   for (const b of mi.library) acts.push(['install:' + b.sha256, 'Install: ' + b.label]);
@@ -2358,7 +2421,7 @@ function renderMinerLib() {
   });
   const dsel = document.createElement('select'); dsel.setAttribute('aria-label', 'Device to copy the miner from');
   for (const w of (state.stats ? state.stats.workers : []).filter(w => w.minerBin && w.minerBin.sha).sort((a, b) => a.name.localeCompare(b.name))) {
-    const o = document.createElement('option'); o.value = w.name; o.textContent = w.name + ' · ' + minerLabel(w); dsel.appendChild(o);
+    const o = document.createElement('option'); o.value = w.name; o.textContent = dname(w) + ' · ' + minerLabel(w); dsel.appendChild(o);
   }
   const cp = document.createElement('button'); cp.className = 'btn small'; cp.textContent = 'Copy from device'; cp.disabled = !dsel.options.length;
   cp.title = dsel.options.length ? 'Copy the miner this phone has onto the proxy, to install it on others' : 'Check devices first';
@@ -2573,7 +2636,10 @@ function demoFarm(d, now) {
   const items = [['termux', 'Termux installed', true, '0.119.0-beta.3'], ['bootScript', 'Boot script ~/.termux/boot/verusproxy-setup', status !== 'not set up', status !== 'not set up' ? 'present' : 'missing'],
     ['cpuset', 'Foreground cpuset', status !== 'drifted', status === 'drifted' ? '0-2,4-7' : '0-7'], ['keys', 'ADB and SSH keys in sync', true, '2 ADB + 1 SSH keys'], ['ccminer', 'ccminer running once', true, 'running once']]
     .map(([key, label, ok, have]) => ({ key, label, ok, have, want: null }));
-  return { ts: now - 600e3, stamp: 'd3065d0f', status, items, drift: items.filter(i => !i.ok).map(i => i.key), unknown: [], root: true,
+  const runnerName = 's8-' + (h * 2654435761 % 16777216).toString(16).padStart(6, '0');
+  if (status === 'drifted') items.push({ key: 'runner', label: 'Benchmark job runner', ok: false, have: 'waiting for its deploy key on GitHub', want: 'running as ' + runnerName });
+  return { ts: now - 600e3,
+    deployKey: status === 'drifted' ? { key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemo' + runnerName.replace('-', '') + 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx verus-jobs-' + runnerName, repo: 'git@github.com:zzpajk/verus-phone-jobs.git' } : null, stamp: 'd3065d0f', status, items, drift: items.filter(i => !i.ok).map(i => i.key), unknown: [], root: true,
     hw: ['led-sec', 'torch-sec1', 'vib', 'termux-api'], led: { state: status === 'in sync' ? 'ok' : 'slow', khs: 4800, ts: now - 20e3 } };
 }
 function startDemo() {
@@ -2784,7 +2850,7 @@ const Demo = (() => {
         cores: d.cores, ramMB: d.ramMB, batteryTemp: on && d.bat ? Math.round((d.bat + rnd()) * 10) / 10 : null, batteryLevel: on ? d.lvl : null,
         charging: d.lvl ? 'Charging' : null, load: on ? d.cores - rnd() * 0.3 : null, deviceUptime: null, agentSeen: d.manual ? null : now,
         marketName: null, android: null, root: d.root || null, rootKind: d.root && d.root !== 'no' ? d.rootKind : null, termux: d.root ? '0.118.1' : null, userland: d.userland ? '3.1.8' : null,
-        dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '',
+        dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '', label: d.label || null,
         conn: { adb: d.adb, adbMsg: d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : null, adbPort: !!d.adb && d.adb !== 'closed',
           ports: d.status === 'offline' ? { 8022: false } : { 8022: !/^sbc/.test(d.name) }, ts: now - 20e3 },
         invTs: d.root ? now - d.invAgo : null, invError: null, inv: invFor(d, now),
@@ -2927,6 +2993,7 @@ const Demo = (() => {
     if (path === 'registry/refresh') { if (d && d.adb === 'device') { d.invAgo = 0; return { ok: true, results: [{ name: d.name, ok: true }] }; } return { ok: false, results: [{ name: body.workers[0], ok: false, error: d && d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : 'Nothing listening on the ADB port (is TCP ADB enabled on the phone?)' }] }; }
     if (path === 'registry/reconnect') return d && d.adb ? { ok: d.adb === 'device', state: d.adb, error: d.adb === 'device' ? null : 'ADB: ' + d.adb } : { ok: false, error: 'Phone not reachable on the network.' };
     if (path === 'registry/reboot') return d && d.adb === 'device' ? { ok: true } : { ok: false, error: 'ADB not connected' };
+    if (path === 'devices/label') { if (d) d.label = String(body.label || '').trim().slice(0, 40) || null; return { ok: true, label: d ? d.label : null }; }
     if (path === 'devices/notes') { if (d) d.notes = String(body.notes || '').slice(0, 500); return { ok: true }; }
     if (path === 'registry/install-key') { const r = sshStart({ workers: body.workers, command: "K='QAAAAJ...demo pi@verusproxy'; su -c \"... >> /data/misc/adb/adb_keys ...\"", channel: null, port: 8022 }); setTimeout(() => { if (d) d.adb = 'device'; }, 1500); return r; }
     if (path === 'registry/scan') {
