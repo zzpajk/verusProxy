@@ -63,6 +63,7 @@
         "inventoryEveryMin": 10,
         "parallel": 6,
         "tempEveryMin": 3,
+        "powerEveryMin": 10,
         "servers": 1,
         "serverPort": 5037,
         "scan": []

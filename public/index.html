@@ -383,6 +383,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <select id="fRoot" aria-label="Root" hidden><option value="">Rooted or not</option><option value="yes">Rooted</option><option value="su">Rooted, not for ADB</option><option value="no">Not rooted</option><option value="unknown">Not read yet</option></select>
     </span>
     <select id="fTemp" aria-label="Temperature"><option value="">Any temperature</option><option value="60">CPU ≥ 60 °C</option><option value="70">CPU ≥ 70 °C</option><option value="80">CPU ≥ 80 °C</option></select>
+    <select id="fPower" aria-label="Power warnings"><option value="">Any power</option><option value="warn">Power warnings</option></select>
     <span class="count" id="filterCount"></span>
     <button class="btn" id="clearFilters" hidden>Clear</button>
   </div>
@@ -545,6 +546,7 @@ const COLS = [
   { key: 'ram', label: 'RAM', num: true, val: w => w.ramMB },
   { key: 'storage', label: 'Free storage', num: true, val: w => w.dataFreeMB },
   { key: 'temp', label: 'CPU °C', num: true, val: w => w.cpuTemp },
+  { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? w.powerWarn.perHour : null },
   { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
   { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
@@ -594,9 +596,9 @@ function visibleCols() { return orderedCols().filter(c => c.fixed || !state.hidd
 
 // ---------- filtering ----------
 function filters() {
-  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, group: $('fGroup').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: Number($('fTemp').value) || 0, setup: state.fSetup || '' };
+  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, group: $('fGroup').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: Number($('fTemp').value) || 0, power: $('fPower').value, setup: state.fSetup || '' };
 }
-function filterActive(f) { return !!(f.q || f.status || f.group || f.make || f.os || f.root || f.temp || f.setup); }
+function filterActive(f) { return !!(f.q || f.status || f.group || f.make || f.os || f.root || f.temp || f.power || f.setup); }
 // setup state for the summary strip: in sync / drifted / not set up / could not tell (failed or not checked)
 function setupState(w) {
   const f = w.farm;
@@ -612,6 +614,7 @@ function filtered() {
     if (f.make && (w.make || 'Unknown') !== f.make) return false;
     if (f.os && osFamily(w.os) !== f.os) return false;
     if (f.temp && !(w.cpuTemp >= f.temp)) return false;
+    if (f.power && !(w.powerWarn && w.powerWarn.perHour > 0)) return false;
     if (f.root && (w.root || 'unknown') !== f.root) return false;
     if (f.setup && setupState(w) !== f.setup) return false;
     if (f.q) {
@@ -679,6 +682,11 @@ function renderKpis() {
   $('kTemp').textContent = t.avgTemp !== null ? t.avgTemp.toFixed(1) + ' °C avg' : '—';
   const hot = s.workers.filter(w => w.status !== 'offline' && w.cpuTemp !== null).sort((a, b) => b.cpuTemp - a.cpuTemp)[0];
   $('kTempSub').textContent = hot ? 'Hottest ' + hot.name + ' at ' + hot.cpuTemp.toFixed(0) + ' °C' : 'No temperature data yet';
+  const weak = s.workers.filter(w => w.status !== 'offline' && w.powerWarn && w.powerWarn.perHour > 0);
+  if (weak.length) {
+    $('kTempSub').textContent += ' · ⚡ ' + weak.length + (weak.length === 1 ? ' phone' : ' phones') + ' with power warnings';
+    $('kTempSub').title = 'Power warnings (SMPL_WARN) in the last hour:\n' + weak.sort((a, b) => b.powerWarn.perHour - a.powerWarn.perHour).map(w => dname(w) + ': ' + w.powerWarn.perHour + '/h').join('\n');
+  } else $('kTempSub').title = '';
 
   const li = s.loggedIn;
   $('logout').hidden = !(li && li.viaForm);
@@ -775,6 +783,23 @@ function CPU_TEMP_WHY(w) {
   return 'Not read yet (every minute over ADB).';
 }
 function cell(tr, text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; if (text instanceof Node) td.appendChild(text); else td.textContent = text ?? '—'; tr.appendChild(td); return td; }
+// SMPL_WARN per hour: the phone's power chip saw the supply voltage sag and slowed the CPU
+function powerLevel(n) {
+  if (n === null || n === undefined) return null;
+  if (n >= 10) return ['--critical', 'weak power'];
+  if (n > 0) return ['--serious', 'some'];
+  return ['--good', 'none'];
+}
+function powerTitle(w, now) {
+  const p = w.powerWarn;
+  if (!p) return w.powerWarnWhy ? 'Kernel log over ADB: ' + w.powerWarnWhy : 'Not read yet (kernel log over ADB, every 10 minutes).';
+  let t = 'SMPL_WARN in the kernel log: the power chip saw the supply voltage sag, and the hardware slows the CPU clock (Android\'s CPU MHz does not show it). Check the charger, cable or dummy battery.\n\n' +
+    'Last hour: ' + fmtInt(p.seenHour) + ' warnings (' + p.perHour + ' per hour)' + (p.partial ? ', estimated: the kernel log filled up between reads' : '') +
+    '\nLast ' + fmtDur(p.daySpanSec) + ' of reads: ' + fmtInt(p.seenDay) + ' warnings seen';
+  if (p.lastAt) t += '\nLatest: ' + fmtAgo(p.lastAt, now);
+  if (p.example) t += '\n' + p.example;
+  return t;
+}
 function dot(color, label, cls) {
   const s = document.createElement('span'); s.className = cls;
   const i = document.createElement('i'); i.style.background = css(color); s.appendChild(i);
@@ -949,6 +974,12 @@ function renderTable() {
           const lv = tempLevel(w.cpuTemp);
           const td = cell(tr, lv ? dot(lv[0], w.cpuTemp.toFixed(0) + ' °C', 'temp') : '—', 'num');
           td.title = w.cpuTemp !== null && w.cpuTemp !== undefined ? 'From ' + (w.cpuTempSrc || '?') : CPU_TEMP_WHY(w);
+          break;
+        }
+        case 'power': {
+          const p = w.powerWarn, lv = powerLevel(p ? p.perHour : null);
+          const td = cell(tr, lv ? dot(lv[0], (p.perHour >= 10 ? Math.round(p.perHour) : p.perHour) + '/h', 'temp') : '—', 'num');
+          td.title = powerTitle(w, now);
           break;
         }
         case 'battery': {
@@ -2668,8 +2699,8 @@ bindSeg('themeSeg', 'theme', () => {
 });
 bindSeg('rangeSeg', 'range', loadHistory);
 bindSeg('metricSeg', 'metric', () => { loadHistory(); if (state.stats) { renderKpis(); renderTable(); } });
-for (const id of ['q', 'fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp']) $(id).addEventListener('input', () => { renderTable(); renderChart(); if (state.ssh && state.ssh.enabled) fillSshTargets(); });
-$('clearFilters').addEventListener('click', () => { $('q').value = ''; for (const id of ['fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp']) $(id).value = ''; state.fSetup = ''; renderSetupStrip(); renderTable(); renderChart(); });
+for (const id of ['q', 'fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).addEventListener('input', () => { renderTable(); renderChart(); if (state.ssh && state.ssh.enabled) fillSshTargets(); });
+$('clearFilters').addEventListener('click', () => { $('q').value = ''; for (const id of ['fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).value = ''; state.fSetup = ''; renderSetupStrip(); renderTable(); renderChart(); });
 $('plotGroups').addEventListener('click', () => {
   state.plotted = groupNames().slice(0, 6).map(n => 'g:' + n); store.set('plotted', state.plotted);
   renderTable(); renderChart();
@@ -2850,6 +2881,7 @@ const Demo = (() => {
         cores: d.cores, ramMB: d.ramMB, batteryTemp: on && d.bat ? Math.round((d.bat + rnd()) * 10) / 10 : null, batteryLevel: on ? d.lvl : null,
         charging: d.lvl ? 'Charging' : null, load: on ? d.cores - rnd() * 0.3 : null, deviceUptime: null, agentSeen: d.manual ? null : now,
         marketName: null, android: null, root: d.root || null, rootKind: d.root && d.root !== 'no' ? d.rootKind : null, termux: d.root ? '0.118.1' : null, userland: d.userland ? '3.1.8' : null,
+        powerWarn: on && d.adb === 'device' ? (() => { const n = d.temp < 50 ? 36 : 0; return { perHour: n, seenHour: n, seenDay: n * 24, daySpanSec: 86400, partial: false, lastAt: n ? now - 90e3 : null, example: n ? '[ 5123.456789] [c3] s2mps17-rtc: s2m_smpl_warn_irq_handler: SMPL_WARN HAPPENED!' : null, ts: now - 60e3 }; })() : null,
         dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '', label: d.label || null,
         conn: { adb: d.adb, adbMsg: d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : null, adbPort: !!d.adb && d.adb !== 'closed',
           ports: d.status === 'offline' ? { 8022: false } : { 8022: !/^sbc/.test(d.name) }, ts: now - 20e3 },
