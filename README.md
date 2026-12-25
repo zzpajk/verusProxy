@@ -88,7 +88,7 @@ The proxy now has a built-in web dashboard for all devices mining through it.
 
 Open `http://<proxy-ip>:8080/` (port set by `dashboard.port`).
 
-- **Hashrate chart** – fleet total, the total of whatever the filters select, and up to 6 individual devices (tick them in the table, or press *Plot filtered devices*). Ranges 1h / 6h / 24h / 7d / 30d. Toggle between **device-reported** (ccminer's own number) and **pool-side** (calculated from accepted shares × share difficulty — what the pool actually credits).
+- **Hashrate chart** – fleet total, the total of whatever the filters select, and any number of individual devices (tick them in the table, or press *Plot filtered devices*). Ranges 1h / 6h / 24h / 7d / 30d. Toggle between **device-reported** (ccminer's own number) and **pool-side** (calculated from accepted shares × share difficulty — what the pool actually credits).
 - **Device table** – drag column headers (or use the arrows under *Columns*) to reorder, sort by any column, search, filter by status / make / system / temperature, choose columns. Shows make, model, SoC, Android/OS version, kernel, cores, CPU MHz, CPU temp, battery temp/level, reported & pool-side hashrate, hashrate per core, shares, reject %, miner version, IP, uptime, last share.
 - Offline devices stay in the table so you notice dead phones (auto-removed after 14 days, or press *Forget*).
 - History is kept for 24h at 1-minute resolution and 30 days at 15-minute resolution, saved to `data/stats.json` so it survives restarts.

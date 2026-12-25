@@ -84,7 +84,7 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
 .chart-card { padding: 14px 16px 10px; }
 .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
 .chart-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; min-height: 18px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; min-height: 18px; max-height: 112px; overflow-y: auto; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
 .chart { position: relative; height: 300px; transition: opacity .2s; }
@@ -97,6 +97,11 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
   box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
   min-width: 160px; display: none;
 }
+/* many lines: rows flow into columns, the line nearest the pointer stands out */
+.tip .rows.cols { display: grid; grid-auto-flow: column; column-gap: 18px; }
+.tip .rows.cols .row span { max-width: 130px; }
+.tip .row.hi span { color: var(--ink); font-weight: 650; }
+.tip .more { color: var(--muted); margin-top: 4px; }
 .tip .when { color: var(--muted); margin-bottom: 4px; }
 .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tip .row i { width: 12px; height: 2px; border-radius: 1px; flex: none; }
@@ -392,8 +397,8 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="chart-head">
       <h2 id="chartTitle">Hashrate</h2>
       <span class="spacer"></span>
-      <button class="btn" id="plotGroups" hidden title="Plot each group's total as its own line (up to 6)">Plot groups</button>
-      <button class="btn" id="plotFiltered" title="Plot each filtered device as its own line (up to 6)">Plot filtered devices</button>
+      <button class="btn" id="plotGroups" hidden title="Plot each group's total as its own line">Plot groups</button>
+      <button class="btn" id="plotFiltered" title="Plot each filtered device as its own line">Plot filtered devices</button>
       <button class="btn" id="toggleTotals" hidden title="Hide the total lines so individual devices fill the chart">Hide totals</button>
       <button class="btn" id="clearPlot" hidden>Clear plotted</button>
     </div>
@@ -467,6 +472,15 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
 'use strict';
 const $ = (id) => document.getElementById(id);
 const SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+// color of the i-th plotted line: the palette first (s1 and s2 are the total lines), then generated
+// hues a golden angle apart, so any number of lines gets its own color
+function plotColor(i) {
+  if (i + 2 < SERIES.length) return css(SERIES[i + 2]);
+  const k = i + 2 - SERIES.length;
+  return 'oklch(' + [0.62, 0.7, 0.54][k % 3] + ' 0.15 ' + (k * 137.508 % 360).toFixed(1) + ')';
+}
+// above this many lines the chart highlights the one nearest the pointer
+const MANY_LINES = 8, TIP_ROWS = 24;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const store = {
   get(k, d) { try { const v = localStorage.getItem('vp.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -720,7 +734,7 @@ function rejectExplain(n, causes, reasons) {
 // ---------- table ----------
 function seriesColorFor(name) {
   const i = state.plotted.indexOf(name);
-  return i < 0 ? null : css(SERIES[(i + 2) % SERIES.length]);
+  return i < 0 ? null : plotColor(i);
 }
 // root as read over ADB: [color, label, explanation]
 const ROOT = {
@@ -1262,7 +1276,7 @@ $('addBtn').addEventListener('click', (e) => {
 });
 
 function togglePlot(name, on) {
-  state.plotted = on ? Array.from(new Set(state.plotted.concat(name))).slice(-6) : state.plotted.filter(n => n !== name);
+  state.plotted = on ? Array.from(new Set(state.plotted.concat(name))) : state.plotted.filter(n => n !== name);
   store.set('plotted', state.plotted);
   renderTable(); renderChart();
   if ($('groupmenu').classList.contains('open')) renderGroupPanel();
@@ -1292,7 +1306,7 @@ function chartSeries() {
     out.push({ name: 'Filtered (' + names.size + ')', color: css('--s2'), values: vals, width: 2 });
   }
   state.plotted.forEach((n, i) => {
-    const color = css(SERIES[(i + 2) % SERIES.length]);
+    const color = plotColor(i);
     if (n.startsWith('g:')) {
       const g = n.slice(2);
       const members = state.stats ? state.stats.workers.filter(w => w.group === g).map(w => w.name) : [];
@@ -1341,10 +1355,13 @@ function renderChart() {
   box.querySelectorAll('.empty').forEach(e => e.remove());
   const series = chartSeries();
   const legend = $('legend'); legend.textContent = '';
-  for (const s of series) {
+  const many = series.length > MANY_LINES;
+  let highlight = () => {}; // set once the lines are drawn
+  series.forEach((s, k) => {
     const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = s.color; i.style.height = s.width > 2 ? '3px' : '2px';
     sp.appendChild(i); sp.appendChild(document.createTextNode(s.name)); legend.appendChild(sp);
-  }
+    if (many) { sp.addEventListener('pointerenter', () => highlight(k)); sp.addEventListener('pointerleave', () => highlight(-1)); }
+  });
   const h = state.history;
   // the x axis always spans the whole selected range, ending now
   const t1 = h && h.now ? h.now : Date.now();
@@ -1385,7 +1402,9 @@ function renderChart() {
     tx.textContent = fmtTime(t, tt.step);
   }
   // lines, drawn back to front so "All devices" stays on top
-  for (const s of series.slice().reverse()) {
+  const paths = [];
+  for (let k = series.length - 1; k >= 0; k--) {
+    const s = series[k];
     let d = '', pen = false, segLen = 0, prevT = null;
     const endSeg = () => { if (segLen === 1) d += 'l0.01,0'; segLen = 0; }; // lone point -> round dot
     s.values.forEach((v, i) => {
@@ -1395,16 +1414,24 @@ function renderChart() {
       d += (pen ? 'L' : 'M') + x(t).toFixed(1) + ',' + y(v).toFixed(1); pen = true; segLen++; prevT = t;
     });
     if (pen) endSeg();
-    if (d) el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    if (d) paths[k] = el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
   }
   // crosshair + tooltip
   const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1, visibility: 'hidden' }, svg);
   const dots = series.map(s => el('circle', { r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2, visibility: 'hidden' }, svg));
+  let hi = -1;
+  highlight = (k) => {
+    if (k === hi) return;
+    hi = k;
+    paths.forEach((p, j) => { p.setAttribute('stroke-opacity', k < 0 || j === k ? 1 : 0.2); p.setAttribute('stroke-width', series[j].width + (j === k ? 1.5 : 0)); });
+    if (k >= 0) { if (paths[k]) svg.insertBefore(paths[k], cross); }
+    else for (let j = paths.length - 1; j >= 0; j--) if (paths[j]) svg.insertBefore(paths[j], cross); // back to the drawing order
+  };
   const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }, svg);
   const tip = $('tip');
   const move = (ev) => {
     const r = svg.getBoundingClientRect();
-    const px = ev.clientX - r.left;
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
     const pt = t0 + (px - m.l) / iw * span;
     let i = 0, best = Infinity;
     h.t.forEach((t, k) => { const dd = Math.abs(t - pt); if (dd < best) { best = dd; i = k; } });
@@ -1416,28 +1443,54 @@ function renderChart() {
     when.textContent = new Date(noData ? pt : h.t[i]).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     tip.appendChild(when);
     if (noData) {
+      highlight(-1);
       dots.forEach(d => d.setAttribute('visibility', 'hidden'));
       const row = document.createElement('div'); row.className = 'row';
       const sp = document.createElement('span'); sp.style.maxWidth = 'none';
       sp.textContent = h.since && pt < h.since ? 'Before recorded history' : 'No data (proxy not running)';
       row.appendChild(sp); tip.appendChild(row);
-    } else series.forEach((s, k) => {
-      const v = s.values[i];
-      if (v === null || v === undefined) { dots[k].setAttribute('visibility', 'hidden'); }
-      else { dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); }
-      const row = document.createElement('div'); row.className = 'row';
-      const ic = document.createElement('i'); ic.style.background = s.color;
-      const b = document.createElement('b'); b.textContent = fmtH(v);
-      const sp = document.createElement('span'); sp.textContent = s.name;
-      row.append(ic, b, sp); tip.appendChild(row);
-    });
+    } else {
+      let near = -1, nd = Infinity;
+      series.forEach((s, k) => {
+        const v = s.values[i], has = v !== null && v !== undefined;
+        if (has) { dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', y(v)); const dd = Math.abs(y(v) - py); if (dd < nd) { nd = dd; near = k; } }
+        dots[k].setAttribute('visibility', has && !many ? 'visible' : 'hidden');
+      });
+      let order = series.map((_, k) => k), cols = 1, more = 0;
+      if (many) {
+        highlight(near);
+        if (near >= 0) dots[near].setAttribute('visibility', 'visible');
+        // highest first, like the lines; if they don't all fit, the ones around the nearest line
+        const val = (k) => series[k].values[i] ?? -1;
+        order.sort((a, b) => val(b) - val(a));
+        const maxCols = Math.max(1, Math.floor((W / 2 - 20) / 250)), room = maxCols * TIP_ROWS;
+        if (order.length > room) {
+          more = order.length - room;
+          const from = Math.max(0, Math.min(more, order.indexOf(near) - Math.floor(room / 2)));
+          order = order.slice(from, from + room);
+        }
+        cols = Math.min(maxCols, Math.ceil(order.length / 12));
+      }
+      const rows = document.createElement('div'); rows.className = cols > 1 ? 'rows cols' : 'rows';
+      if (cols > 1) rows.style.gridTemplateRows = 'repeat(' + Math.ceil(order.length / cols) + ', auto)';
+      for (const k of order) {
+        const s = series[k];
+        const row = document.createElement('div'); row.className = many && k === near ? 'row hi' : 'row';
+        const ic = document.createElement('i'); ic.style.background = s.color;
+        const b = document.createElement('b'); b.textContent = fmtH(s.values[i]);
+        const sp = document.createElement('span'); sp.textContent = s.name;
+        row.append(ic, b, sp); rows.appendChild(row);
+      }
+      tip.appendChild(rows);
+      if (more) { const e = document.createElement('div'); e.className = 'more'; e.textContent = '+ ' + more + ' more'; tip.appendChild(e); }
+    }
     tip.style.display = 'block';
     const tw = tip.offsetWidth;
     tip.style.left = (cx + 14 + tw > W ? cx - 14 - tw : cx + 14) + 'px';
     tip.style.top = Math.max(0, m.t + 4) + 'px';
   };
   hit.addEventListener('pointermove', move);
-  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; highlight(-1); cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
 }
 
 // ---------- pools ----------
@@ -2702,7 +2755,7 @@ bindSeg('metricSeg', 'metric', () => { loadHistory(); if (state.stats) { renderK
 for (const id of ['q', 'fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).addEventListener('input', () => { renderTable(); renderChart(); if (state.ssh && state.ssh.enabled) fillSshTargets(); });
 $('clearFilters').addEventListener('click', () => { $('q').value = ''; for (const id of ['fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).value = ''; state.fSetup = ''; renderSetupStrip(); renderTable(); renderChart(); });
 $('plotGroups').addEventListener('click', () => {
-  state.plotted = groupNames().slice(0, 6).map(n => 'g:' + n); store.set('plotted', state.plotted);
+  state.plotted = groupNames().map(n => 'g:' + n); store.set('plotted', state.plotted);
   renderTable(); renderChart();
 });
 $('groupBtn').addEventListener('click', (e) => {
@@ -2715,7 +2768,7 @@ $('groupBtn').addEventListener('click', (e) => {
 $('plotFiltered').addEventListener('click', () => {
   const col = COLS.find(c => c.key === state.sort.key) || COLS.find(c => c.key === 'hash');
   const rows = filtered().slice().sort((a, b) => ((col.val(b) ?? -Infinity) > (col.val(a) ?? -Infinity) ? 1 : -1) * (state.sort.dir < 0 ? 1 : -1));
-  state.plotted = rows.slice(0, 6).map(w => w.name); store.set('plotted', state.plotted);
+  state.plotted = rows.map(w => w.name); store.set('plotted', state.plotted);
   renderTable(); renderChart();
 });
 $('toggleTotals').addEventListener('click', () => { state.showTotals = !state.showTotals; store.set('showTotals', state.showTotals); renderTable(); renderChart(); });
