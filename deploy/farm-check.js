@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const configLib = require('../lib/config.js');
 const { Adb } = require('../lib/adb.js');
-const { Groups } = require('../lib/groups.js');
+const { Tags } = require('../lib/tags.js');
 const { checkDevice, planFixes } = require('../lib/farm.js');
 
 let args = process.argv.slice(2);
@@ -34,14 +34,14 @@ if (Object.keys(sets).length) {
 const dataDir = path.resolve(__dirname, '..', (config.dashboard || {}).dataDir || 'data');
 let workers = [];
 try { workers = JSON.parse(fs.readFileSync(path.join(dataDir, 'stats.json'), 'utf8')).workers || []; } catch (e) {}
-const groups = new Groups(config);
+const tags = new Tags(config);
 const adb = new Adb(config);
 
 (async () => {
     for (let a of args) {
         let w = workers.find(x => x.name === a) || workers.find(x => x.ip === a) || (/^\d+\.\d+\.\d+\.\d+$/.test(a) ? { name: a, ip: a } : null);
         if (!w) { console.log(`\n${a}: unknown device`); continue; }
-        let prof = configLib.farmProfile(config, groups.of(w.name), w.name);
+        let prof = configLib.farmProfile(config, tags.of(w.name), w.name);
         let c = await adb.connect(w.ip);
         if (!c.ok) { console.log(`\n${w.name} (${w.ip}): ADB ${c.state}: ${c.msg}`); continue; }
         let t0 = Date.now();
@@ -50,7 +50,7 @@ const adb = new Adb(config);
         let keyList = require('../lib/farm_keys.js').wantedKeys(prof.profile, dataDir);
         let r = await checkDevice(adb, w, prof, null, runnerName, keyList);
         if (json) { console.log(JSON.stringify(Object.assign({ name: w.name, ip: w.ip }, r), null, 2)); continue; }
-        console.log(`\n${w.name} (${w.ip})  group ${groups.of(w.name) || '-'}  profile ${r.stamp}  ->  ${r.status.toUpperCase()}${r.root ? '' : '  (no root over ADB)'}  [${Date.now() - t0} ms]`);
+        console.log(`\n${w.name} (${w.ip})  tags ${tags.of(w.name).join(', ') || '-'}  profile ${r.stamp}  ->  ${r.status.toUpperCase()}${r.root ? '' : '  (no root over ADB)'}  [${Date.now() - t0} ms]`);
         if (r.error) console.log('  error: ' + r.error);
         for (let i of r.items) {
             let mark = i.ok === true ? 'ok   ' : i.ok === false ? 'DRIFT' : '  ?  ';
