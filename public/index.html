@@ -65,6 +65,7 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
 .kpi .value { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; margin-top: 2px; white-space: nowrap; }
 .kpi.hero .value { font-size: 34px; }
 .kpi .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .sub div { white-space: normal; }
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: 1 / -1; } }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 12px; }
@@ -387,7 +388,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <select id="fOs" aria-label="System"><option value="">All systems</option></select>
     <select id="fRoot" aria-label="Root" hidden><option value="">Rooted or not</option><option value="yes">Rooted</option><option value="su">Rooted, not for ADB</option><option value="no">Not rooted</option><option value="unknown">Not read yet</option></select>
     </span>
-    <select id="fTemp" aria-label="Temperature"><option value="">Any temperature</option><option value="60">CPU ≥ 60 °C</option><option value="70">CPU ≥ 70 °C</option><option value="80">CPU ≥ 80 °C</option></select>
+    <select id="fTemp" aria-label="Temperature"><option value="">Any temperature</option><option value="60">CPU ≥ 60 °C</option><option value="70">CPU ≥ 70 °C</option><option value="80">CPU ≥ 80 °C</option><option value="slowed">Slowed by heat</option></select>
     <select id="fPower" aria-label="Power warnings"><option value="">Any power</option><option value="warn">Power warnings</option></select>
     <span class="count" id="filterCount"></span>
     <button class="btn" id="clearFilters" hidden>Clear</button>
@@ -505,6 +506,7 @@ function fmtDur(sec) {
   return sec + 's';
 }
 function fmtAgo(ts, now) { return ts ? fmtDur((now - ts) / 1000) + ' ago' : '—'; }
+const fmtEvery = (min) => min === 1440 ? 'once a day' : min === 60 ? 'every hour' : min >= 120 && min % 60 === 0 ? 'every ' + min / 60 + ' hours' : 'every ' + min + ' minutes';
 const fmtInt = (n) => n === null || n === undefined ? '—' : Math.round(n).toLocaleString();
 function tempLevel(t) {
   if (t === null || t === undefined) return null;
@@ -531,7 +533,7 @@ const state = {
 // columns added in a later version start hidden if they are hidden by default
 (() => {
   const seen = store.get('colsSeen', null);
-  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
+  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','heat','power','charger','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
   if (seen) {
     const fresh = all.filter(k => !seen.includes(k) && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k));
     if (fresh.length) { state.hiddenCols = state.hiddenCols.concat(fresh); store.set('hiddenCols', state.hiddenCols); }
@@ -560,7 +562,9 @@ const COLS = [
   { key: 'ram', label: 'RAM', num: true, val: w => w.ramMB },
   { key: 'storage', label: 'Free storage', num: true, val: w => w.dataFreeMB },
   { key: 'temp', label: 'CPU °C', num: true, val: w => w.cpuTemp },
-  { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? w.powerWarn.perHour : null },
+  { key: 'heat', label: 'Heat limit', num: true, val: w => w.heat ? w.heat.cut ?? Math.max(...w.heat.parts.map(h => 100 * h.step / h.max)) : null },
+  { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? (w.powerWarn.counter ? w.powerWarn.perSec * 3600 : w.powerWarn.perHour) : null },
+  { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
   { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
   { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
@@ -610,7 +614,7 @@ function visibleCols() { return orderedCols().filter(c => c.fixed || !state.hidd
 
 // ---------- filtering ----------
 function filters() {
-  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, group: $('fGroup').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: Number($('fTemp').value) || 0, power: $('fPower').value, setup: state.fSetup || '' };
+  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, group: $('fGroup').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: $('fTemp').value, power: $('fPower').value, setup: state.fSetup || '' };
 }
 function filterActive(f) { return !!(f.q || f.status || f.group || f.make || f.os || f.root || f.temp || f.power || f.setup); }
 // setup state for the summary strip: in sync / drifted / not set up / could not tell (failed or not checked)
@@ -627,8 +631,8 @@ function filtered() {
     if (f.group === NO_GROUP ? !!w.group : (f.group && w.group !== f.group)) return false;
     if (f.make && (w.make || 'Unknown') !== f.make) return false;
     if (f.os && osFamily(w.os) !== f.os) return false;
-    if (f.temp && !(w.cpuTemp >= f.temp)) return false;
-    if (f.power && !(w.powerWarn && w.powerWarn.perHour > 0)) return false;
+    if (f.temp === 'slowed' ? !(w.heat && w.heat.level) : f.temp && !(w.cpuTemp >= Number(f.temp))) return false;
+    if (f.power && !(w.powerWarn && w.powerWarn.level)) return false;
     if (f.root && (w.root || 'unknown') !== f.root) return false;
     if (f.setup && setupState(w) !== f.setup) return false;
     if (f.q) {
@@ -696,11 +700,15 @@ function renderKpis() {
   $('kTemp').textContent = t.avgTemp !== null ? t.avgTemp.toFixed(1) + ' °C avg' : '—';
   const hot = s.workers.filter(w => w.status !== 'offline' && w.cpuTemp !== null).sort((a, b) => b.cpuTemp - a.cpuTemp)[0];
   $('kTempSub').textContent = hot ? 'Hottest ' + hot.name + ' at ' + hot.cpuTemp.toFixed(0) + ' °C' : 'No temperature data yet';
-  const weak = s.workers.filter(w => w.status !== 'offline' && w.powerWarn && w.powerWarn.perHour > 0);
-  if (weak.length) {
-    $('kTempSub').textContent += ' · ⚡ ' + weak.length + (weak.length === 1 ? ' phone' : ' phones') + ' with power warnings';
-    $('kTempSub').title = 'Power warnings (SMPL_WARN) in the last hour:\n' + weak.sort((a, b) => b.powerWarn.perHour - a.powerWarn.perHour).map(w => dname(w) + ': ' + w.powerWarn.perHour + '/h').join('\n');
-  } else $('kTempSub').title = '';
+  const colVal = (k) => COLS.find(c => c.key === k).val, most = (k) => (a, b) => colVal(k)(b) - colVal(k)(a);
+  const slowed = s.workers.filter(w => w.status !== 'offline' && w.heat && w.heat.level).sort(most('heat'));
+  const weak = s.workers.filter(w => w.status !== 'offline' && w.powerWarn && w.powerWarn.level).sort(most('power'));
+  const limits = [weak.length ? '⚡ ' + weak.length + ' weak power' : '', slowed.length ? slowed.length + ' slowed by heat' : ''].filter(Boolean).join(' · ');
+  if (limits) { const l2 = document.createElement('div'); l2.textContent = limits; $('kTempSub').appendChild(l2); }
+  $('kTempSub').title = [
+    weak.length ? 'Power warnings in the last hour:\n' + weak.map(w => dname(w) + ': ' + powerText(w.powerWarn)).join('\n') : '',
+    slowed.length ? 'Clock limit because of heat:\n' + slowed.map(w => dname(w) + ': ' + heatText(w.heat)).join('\n') : ''
+  ].filter(Boolean).join('\n\n');
 
   const li = s.loggedIn;
   $('logout').hidden = !(li && li.viaForm);
@@ -797,22 +805,85 @@ function CPU_TEMP_WHY(w) {
   return 'Not read yet (every minute over ADB).';
 }
 function cell(tr, text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; if (text instanceof Node) td.appendChild(text); else td.textContent = text ?? '—'; tr.appendChild(td); return td; }
-// SMPL_WARN per hour: the phone's power chip saw the supply voltage sag and slowed the CPU
-function powerLevel(n) {
-  if (n === null || n === undefined) return null;
-  if (n >= 10) return ['--critical', 'weak power'];
-  if (n > 0) return ['--serious', 'some'];
-  return ['--good', 'none'];
+// low-voltage warnings (SMPL_WARN): the phone's power chip sees the supply voltage sag and the hardware
+// slows the CPU. Counted by the kernel, or on phones without that counter taken from the kernel log.
+const POWER_LEVEL = ['--good', '--serious', '--critical'];
+function powerText(p) {
+  const n = p.counter ? p.perSec : p.perHour;
+  return (n >= 10 ? fmtInt(n) : Math.round(n * 10) / 10) + (p.counter ? '/s' : '/h');
 }
 function powerTitle(w, now) {
   const p = w.powerWarn;
-  if (!p) return w.powerWarnWhy ? 'Kernel log over ADB: ' + w.powerWarnWhy : 'Not read yet (kernel log over ADB, every 10 minutes).';
-  let t = 'SMPL_WARN in the kernel log: the power chip saw the supply voltage sag, and the hardware slows the CPU clock (Android\'s CPU MHz does not show it). Check the charger, cable or dummy battery.\n\n' +
-    'Last hour: ' + fmtInt(p.seenHour) + ' warnings (' + p.perHour + ' per hour)' + (p.partial ? ', estimated: the kernel log filled up between reads' : '') +
-    '\nLast ' + fmtDur(p.daySpanSec) + ' of reads: ' + fmtInt(p.seenDay) + ' warnings seen';
+  if (!p) return w.powerWarnWhy ? 'Kernel log over ADB: ' + w.powerWarnWhy : noLiveWhy(w);
+  let t = 'SMPL_WARN: the power chip sees the supply voltage sag, and the hardware slows the CPU clock (Android\'s CPU MHz does not show it).' +
+    (p.level ? ' Check the charger, the cable or the dummy battery, then restart the phone.' : '') + '\n\n';
+  if (p.counter) {
+    t += (p.upSec < 3600 ? 'Since the phone started: ' : 'Last hour: ') + powerText(p).replace('/s', ' per second') +
+      (p.lastPerSec !== null ? '\nLast minute: ' + powerText({ counter: true, perSec: p.lastPerSec }).replace('/s', ' per second') : '') +
+      '\nIn total since the phone started ' + fmtDur(p.upSec) + ' ago: ' + fmtInt(p.total);
+  } else {
+    t += 'Last hour: ' + fmtInt(p.seenHour) + ' warnings (' + p.perHour + ' per hour)' + (p.partial ? ', estimated: the kernel log filled up between reads' : '') +
+      '\nLast ' + fmtDur(p.daySpanSec) + ' of reads: ' + fmtInt(p.seenDay) + ' warnings seen';
+  }
   if (p.lastAt) t += '\nLatest: ' + fmtAgo(p.lastAt, now);
   if (p.example) t += '\n' + p.example;
   return t;
+}
+// how far the cores are held below their top clock because the chip is hot
+const HEAT_LEVEL = ['--good', '--warning', '--serious'];
+function heatText(h) {
+  if (h.cut !== null) return h.cut ? '−' + h.cut + '%' : '0%';
+  const m = h.parts.reduce((a, x) => x.step / x.max > a.step / a.max ? x : a);
+  return m.step + ' of ' + m.max;
+}
+function heatParts(w) {
+  return w.heat.parts.slice().sort((a, b) => (b.top || 0) - (a.top || 0)).map(h => (h.cores ? h.cores + ' cores: ' : '') +
+    [h.top ? (h.step ? fmtInt(h.mhz) + ' of ' : 'full ') + fmtInt(h.top) + ' MHz' : '', h.step || !h.top ? 'step ' + h.step + ' of ' + h.max : ''].filter(Boolean).join(' · '));
+}
+function clockText(w) {
+  const c = (w.clocks || []).filter(x => x.avg !== null).slice().reverse();
+  return c.length ? c.map(x => x.cores + ' cores ' + fmtInt(x.avg) + ' MHz').join(' · ') : null;
+}
+function heatTitle(w) {
+  if (!w.heat) return noLiveWhy(w);
+  const clocks = clockText(w);
+  return 'How far the phone holds its cores below their top clock because the chip is hot.\n\n' + heatParts(w).join('\n') + (clocks ? '\nAverage in the last minute: ' + clocks : '') +
+    '\n\nOn a Galaxy S8, −14% costs about 10% of the hashrate and −22% about 15%.';
+}
+// the charger's current limit, as the phone settled it when it was plugged in or started
+function usualCharger(model) {      // the most common limit among phones of this model
+  if (usualCharger.at !== state.stats.time) {
+    const n = {};
+    for (const w of state.stats.workers) if (w.model && w.charger) { const m = n[w.model] = n[w.model] || {}; m[w.charger.mA] = (m[w.charger.mA] || 0) + 1; }
+    usualCharger.at = state.stats.time; usualCharger.of = n;
+  }
+  const top = Object.entries(usualCharger.of[model] || {}).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] > 1 ? Number(top[0]) : null;
+}
+function chargerText(c) { return c.mA ? fmtInt(c.mA) + ' mA' : 'none'; }
+function chargerWhy(c) {
+  if (!c.mA) return 'No charger on the USB port; the phone runs from its battery or battery contacts.';
+  if (c.code === 2) return 'The phone could not tell what kind of charger this is and stays at a low limit. That points to a bad cable or charger: replace it, then restart the phone.';
+  if (c.code === 4) return 'The phone takes the charger for a computer\'s USB port. That is fine if it gets its power on the battery contacts; otherwise try another cable or charger.';
+  return '';
+}
+function chargerTitle(w) {
+  if (!w.charger) return noLiveWhy(w);
+  const usual = usualCharger(w.model), why = chargerWhy(w.charger);
+  return 'The most current the phone takes from its charger. It decides this when it is plugged in or starts.' + (why ? '\n\n' + why : '') + (usual !== null ? '\n\nMost ' + w.model + ' here: ' + chargerText({ mA: usual }) : '');
+}
+function batteryText(w) {
+  if (w.noBattery) return 'none found' + (w.batteryMv >= 3000 ? ' · ' + (w.batteryMv / 1000).toFixed(2) + ' V on its contacts' : '');
+  return [w.batteryLevel != null ? Math.round(w.batteryLevel) + '%' : null, w.batteryTemp != null ? w.batteryTemp.toFixed(1) + ' °C' : null, w.batteryMv ? (w.batteryMv / 1000).toFixed(2) + ' V' : null].filter(Boolean).join(' · ');
+}
+// no charger, heat or low-voltage values: why
+function noLiveWhy(w) {
+  const reg = state.stats && state.stats.registry;
+  if (w.liveWhy) return 'Last reading over ADB failed: ' + w.liveWhy;
+  if (!reg || !reg.adb || !reg.adb.enabled) return 'Read over ADB, which is off.';
+  if (reg.adb.liveEveryMin === 0) return 'Not read: adb.liveEveryMin is 0.';
+  if (!w.conn || w.conn.adb !== 'device') return 'Read over ADB, which isn\'t connected to this device' + (w.conn && w.conn.adbMsg ? ': ' + w.conn.adbMsg : '.');
+  return w.liveTs ? 'This phone does not show it over ADB.' : 'Not read yet (every minute over ADB).';
 }
 function dot(color, label, cls) {
   const s = document.createElement('span'); s.className = cls;
@@ -990,17 +1061,29 @@ function renderTable() {
           td.title = w.cpuTemp !== null && w.cpuTemp !== undefined ? 'From ' + (w.cpuTempSrc || '?') : CPU_TEMP_WHY(w);
           break;
         }
+        case 'heat': {
+          const td = cell(tr, w.heat ? dot(HEAT_LEVEL[w.heat.level], heatText(w.heat), 'temp') : '—', 'num');
+          td.title = heatTitle(w);
+          break;
+        }
         case 'power': {
-          const p = w.powerWarn, lv = powerLevel(p ? p.perHour : null);
-          const td = cell(tr, lv ? dot(lv[0], (p.perHour >= 10 ? Math.round(p.perHour) : p.perHour) + '/h', 'temp') : '—', 'num');
+          const td = cell(tr, w.powerWarn ? dot(POWER_LEVEL[w.powerWarn.level], powerText(w.powerWarn), 'temp') : '—', 'num');
           td.title = powerTitle(w, now);
+          break;
+        }
+        case 'charger': {
+          const ch = w.charger;
+          const td = cell(tr, !ch ? '—' : ch.code === 2 ? dot('--serious', chargerText(ch), 'temp') : chargerText(ch), 'num');
+          td.title = chargerTitle(w);
           break;
         }
         case 'battery': {
           const parts = [];
           if (w.batteryTemp !== null && w.batteryTemp !== undefined) parts.push(w.batteryTemp.toFixed(1) + ' °C');
           if (w.batteryLevel !== null && w.batteryLevel !== undefined) parts.push(Math.round(w.batteryLevel) + '%' + (/^(charging|full)$/i.test(w.charging || '') ? ' ⚡' : ''));
-          cell(tr, parts.length ? parts.join(' · ') : null, 'num'); break;
+          const td = cell(tr, w.noBattery ? 'none' : parts.length ? parts.join(' · ') : null, 'num');
+          if (w.noBattery) td.title = 'The phone finds no battery sensor' + (w.batteryMv >= 3000 ? '. ' + (w.batteryMv / 1000).toFixed(2) + ' V on the battery contacts.' : '.');
+          break;
         }
         case 'load': cell(tr, w.load !== null && w.load !== undefined ? w.load.toFixed(2) : null, 'num'); break;
         case 'hash': if (state.metric === 'rep') repCell(tr, w); else poolSideCell(tr, w); break;
@@ -2050,7 +2133,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.dr
 function factList(rows) {
   const dl = document.createElement('dl'); dl.className = 'facts';
   for (const [k, v, mono] of rows) {
-    if (v === null || v === undefined || v === '') continue;
+    if (v === null || v === undefined || v === '' || v === false) continue;
     const dt = document.createElement('dt'); dt.textContent = k;
     const dd = document.createElement('dd'); if (mono) dd.className = 'mono'; if (v instanceof Node) dd.appendChild(v); else dd.textContent = v;
     dl.append(dt, dd);
@@ -2163,6 +2246,22 @@ function renderDrawer() {
     }
   }
 
+  // power and heat, from the light reading (every minute)
+  if (w.charger || w.heat || w.powerWarn) {
+    const hp = document.createElement('h3'); hp.textContent = 'Power & heat' + (w.liveTs ? ' · read ' + fmtAgo(w.liveTs, now) : ''); d.appendChild(hp);
+    const p = w.powerWarn, lines = (a) => { const box = document.createElement('div'); for (const x of a) { const r = document.createElement('div'); r.textContent = x; box.appendChild(r); } return box; };
+    const pw = p ? dot(POWER_LEVEL[p.level], powerText(p) + (p.level ? ': the supply is too weak and the hardware slows the CPU' : ''), 'status') : null;
+    if (pw) pw.title = powerTitle(w, now);
+    d.appendChild(factList([
+      ['Power warnings', pw],
+      ['Charger', w.charger ? lines([chargerText(w.charger), chargerWhy(w.charger)].filter(Boolean)) : null],
+      ['Battery', w.noBattery || w.batteryLevel != null ? batteryText(w) : null],
+      ['CPU', w.cpuTemp != null ? dot(tempLevel(w.cpuTemp)[0], w.cpuTemp.toFixed(0) + ' °C', 'status') : null],
+      ['Heat limit', w.heat ? lines(heatParts(w)) : null],
+      ['Average clock', clockText(w)]
+    ]));
+  }
+
   // device facts
   const h3 = document.createElement('h3'); h3.textContent = 'Device' + (w.invTs ? ' · read over ADB ' + fmtAgo(w.invTs, now) : w.agentSeen ? ' · from the device agent' : ''); d.appendChild(h3);
   if (w.invError) { const x = document.createElement('div'); x.className = 'dr-msg bad'; x.textContent = 'Last read failed: ' + w.invError; d.appendChild(x); }
@@ -2179,7 +2278,7 @@ function renderDrawer() {
     ['RAM', gb(w.ramMB)],
     ['Storage', inv.dataTotalMB ? gb(inv.dataFreeMB) + ' free of ' + gb(inv.dataTotalMB) : null],
     ['Kernel', w.kernel, true],
-    ['Battery', [w.batteryLevel != null ? Math.round(w.batteryLevel) + '%' : null, w.batteryTemp != null ? w.batteryTemp.toFixed(1) + ' °C' : null, inv.batteryStatus].filter(Boolean).join(' · ')],
+    ['Battery', !(w.charger || w.heat || w.powerWarn) && batteryText(w)],
     ['Up for', w.deviceUptime ? fmtDur(w.deviceUptime) : null],
     ['WiFi', [w.ip, inv.wlanMac].filter(Boolean).join(' · '), true],
     ['Serial', inv.serial, true],
@@ -2284,7 +2383,7 @@ function renderDrawer() {
     ['Connections', w.connList && w.connList.length > 1 ? (() => { const box = document.createElement('div'); for (const c of w.connList) { const r = document.createElement('div'); r.textContent = c.ip + ' · since ' + fmtAgo(c.since, now).replace(' ago', '') + ' · ' + c.acc + ' accepted' + (c.rej ? ', ' + c.rej + ' rejected' : '') + (c.lastShare ? ' · last share ' + fmtAgo(c.lastShare, now) : ' · no shares yet'); box.appendChild(r); } return box; })() : null],
     ['Miner', w.software],
     ['Pool', w.minerPoolUrl, true],
-    ['Process', inv.ccminerProcess || (w.inv ? 'ccminer not running' : null), true],
+    ['Process', inv.ccminerProcess || (w.inv && !w.connections && w.repHashrate === null ? 'ccminer not running' : null), true],
     ['Wallet', w.address, true],
     ['First seen', w.firstSeen ? new Date(w.firstSeen).toLocaleString() : null]
   ]));
@@ -2443,7 +2542,7 @@ function renderMiner() {
     const ch = document.createElement('span'); ch.className = 'chip'; ch.appendChild(dot(lab === newest ? '--good' : '--warning', lab + (lab === newest ? ' (newest)' : '') + ': ' + n, 'mvb')); fl.appendChild(ch);
   }
   if (none) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'no miner found: ' + none; fl.appendChild(ch); }
-  if (unchecked) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'not checked: ' + unchecked; ch.title = 'Not reachable over SSH yet, or never checked. Devices are checked every hour.'; fl.appendChild(ch); }
+  if (unchecked) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'not checked: ' + unchecked; ch.title = 'Not reachable over SSH yet, or never checked. Devices are checked ' + fmtEvery(mi.checkEveryMin) + '.'; fl.appendChild(ch); }
   // form
   const opts = [['shown', 'Devices shown in the table (' + filtered().length + ')']];
   const oldN = ws.filter(w => { const b = w.minerBin; return b && b.sha && !(l && b.build && b.build.commit === l.commit); }).length;
@@ -2463,7 +2562,7 @@ function renderMiner() {
   $('mvHelp').textContent = act === 'build' ? 'Each phone gets the newest ' + mi.branch + ' source and builds it with the fork\'s build-verus.sh (installs clang and the build tools the first time; several minutes). The result is checked, the old miner kept as .old, and the miner restarted the way it was running. Or build on one phone, then "Copy from a device" below and install that on the rest.'
     : act.startsWith('install:') ? 'The proxy sends this binary to each phone, checks it runs there (wrong libraries or CPU type are caught before anything is replaced), keeps the old miner as .old and restarts the miner the way it was running. If the new one does not stay up for 12 s, the old one is put back automatically.'
     : act === 'rollback' ? 'Swaps the miner with the .old copy kept by the last install, and restarts it.'
-    : 'Reads which miner each device has, where, and how it is started. Also runs by itself every hour.';
+    : 'Reads which miner each device has, where, and how it is started. Also runs by itself ' + fmtEvery(mi.checkEveryMin) + ', and after a miner has restarted.';
   renderMinerLib();
   renderMinerJobs();
 }
@@ -2814,7 +2913,7 @@ const Demo = (() => {
     });
   }
   const demoReg = {
-    adb: { enabled: true, reason: null, version: '1.0.41', port: 5555, inventoryEveryMin: 10 },
+    adb: { enabled: true, reason: null, version: '1.0.41', port: 5555, liveEveryMin: 1, inventoryEveryMin: 1440 },
     sshPorts: [{ port: 8022, name: 'Termux' }],
     usb: [{ serial: 'R58N70XYZ1', state: 'device', usb: true, model: 'SM-A525F', registered: null }, { serial: '9B2AY1Q8', state: 'unauthorized', usb: true, model: null, registered: null }],
     lastScan: null
@@ -2832,7 +2931,7 @@ const Demo = (() => {
       build: built ? { commit: MV[d.mv], branch: 'variants', built: now - (d.mv === 'latest' ? 2 : 30) * 3600e3 } : null, building: d.building || null, error: null };
   }
   const demoMiner = {
-    enabled: true, reason: null, repo: 'https://github.com/zzpajk/CCminer-ARM-optimized.git', branch: 'variants', path: '~/ccminer/ccminer-verus', port: 8022,
+    enabled: true, reason: null, repo: 'https://github.com/zzpajk/CCminer-ARM-optimized.git', branch: 'variants', path: '~/ccminer/ccminer-verus', port: 8022, checkEveryMin: 1440,
     ports: [{ port: 8022, name: 'Termux' }],
     latest: { branch: 'variants', commit: MV.latest, date: Date.now() - 2.5 * 3600e3, message: 'phone-cpuwatch: the user\'s local stratum moved to 192.168.1.12', checked: Date.now() },
     library: [{ sha256: MV.dl, size: 3391204, arch: 'aarch64', added: Date.now() - 9 * 86400e3, label: 'ccminer-arm64 (downloaded)', source: 'url', url: 'https://example.org/ccminer-arm64.tar.gz' }],
@@ -2917,6 +3016,21 @@ const Demo = (() => {
       devs.forEach(d => { if (d.group === body.name) d.group = null; });
     }
   }
+  // the light reading: the hotter phones are slowed by heat, some have no battery, one hangs on a bad cable
+  const WEAK = devs.filter(d => d.adb === 'device' && d.status === 'online').sort((a, b) => a.temp - b.temp)[0];
+  function demoLive(d, now) {
+    const weak = d === WEAK, up = Math.floor((now - d.since) / 1000) + 90, step = weak || d.temp < 58 ? 0 : d.temp < 66 ? 1 : d.temp < 74 ? 3 : 4;
+    const big = [2314, 2158, 2002, 1937, 1807][step], small = step > 1 ? 1456 : 1690, usb = !weak && d.lvl % 4 === 0;
+    const perSec = weak ? 2398.1 : Math.round(d.base / 1e4) % 50 / 10;
+    return {
+      powerWarn: { counter: true, perSec, lastPerSec: perSec * 1.02, seenDay: Math.round(perSec * Math.min(up, 86400)), daySpanSec: Math.min(up, 86400), total: Math.round(perSec * up), upSec: up, level: weak ? 2 : 0, lastAt: perSec ? now - 25e3 : null, ts: now - 25e3 },
+      charger: { mA: weak ? 1000 : usb ? 500 : 1800, code: weak ? 2 : usb ? 4 : 3 },
+      heat: { cut: Math.max(Math.round((1 - big / 2314) * 100), Math.round((1 - small / 1690) * 100)), level: [0, 0, 1, 1, 2][step], parts: [{ cores: 'big', step, max: 12, mhz: big, top: 2314 }, { cores: 'small', step: step > 1 ? 1 : 0, max: 8, mhz: small, top: 1690 }] },
+      clocks: [{ cores: 'small', avg: small - 4, top: 1690 }, { cores: 'big', avg: big - 21, top: 2314 }],
+      liveTs: now - 25e3, deviceUptime: up,
+      ...(usb || weak ? { noBattery: true, batteryTemp: null, batteryLevel: null, batteryMv: usb ? 4467 : 173 } : { batteryMv: 4120 })
+    };
+  }
   const wobble = (d, t) => d.base * (1 + 0.04 * Math.sin(t / 3.6e6 + d.base) + 0.03 * Math.sin(t / 5.1e5 + d.temp));
   function stats() {
     const now = Date.now();
@@ -2934,7 +3048,7 @@ const Demo = (() => {
         cores: d.cores, ramMB: d.ramMB, batteryTemp: on && d.bat ? Math.round((d.bat + rnd()) * 10) / 10 : null, batteryLevel: on ? d.lvl : null,
         charging: d.lvl ? 'Charging' : null, load: on ? d.cores - rnd() * 0.3 : null, deviceUptime: null, agentSeen: d.manual ? null : now,
         marketName: null, android: null, root: d.root || null, rootKind: d.root && d.root !== 'no' ? d.rootKind : null, termux: d.root ? '0.118.1' : null, userland: d.userland ? '3.1.8' : null,
-        powerWarn: on && d.adb === 'device' ? (() => { const n = d.temp < 50 ? 36 : 0; return { perHour: n, seenHour: n, seenDay: n * 24, daySpanSec: 86400, partial: false, lastAt: n ? now - 90e3 : null, example: n ? '[ 5123.456789] [c3] s2mps17-rtc: s2m_smpl_warn_irq_handler: SMPL_WARN HAPPENED!' : null, ts: now - 60e3 }; })() : null,
+...(on && d.adb === 'device' ? demoLive(d, now) : {}),
         dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '', label: d.label || null,
         conn: { adb: d.adb, adbMsg: d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : null, adbPort: !!d.adb && d.adb !== 'closed',
           ports: d.status === 'offline' ? { 8022: false } : { 8022: !/^sbc/.test(d.name) }, ts: now - 20e3 },

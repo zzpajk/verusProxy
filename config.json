@@ -51,7 +51,7 @@
         "match": "ccminer",
         "sshPort": 0,
         "buildTimeoutMin": 120,
-        "checkEveryMin": 60,
+        "checkEveryMin": 1440,
         "archs": ["aarch64", "arm"]
     },
 
@@ -60,7 +60,9 @@
         "bin": "adb",
         "port": 5555,
         "timeoutSec": 20,
-        "inventoryEveryMin": 10,
+        "liveEveryMin": 1,
+        "inventoryEveryMin": 1440,
+        "sshEveryMin": 10,
         "parallel": 6,
         "tempEveryMin": 3,
         "powerEveryMin": 10,

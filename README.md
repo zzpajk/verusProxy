@@ -204,9 +204,17 @@ The proxy can also keep a registry of your phones: what each one is, whether it'
    ```
 4. The first time the proxy connects, each phone asks "Allow USB debugging?" for the proxy's key (tick *Always allow*). Instead of walking to every phone, rooted phones can get the key over Termux SSH: open the device's details and press **Install ADB key** (needs `ssh.enabled`; it appends the key to `/data/misc/adb/adb_keys` with `su` and restarts ADB on port 5555).
 
-**CPU temperature.** ccminer can't report it on phones (it only reads `/sys/class/hwmon`, which phones don't have), and Android doesn't let Termux read the temperature sensors. With ADB on, the proxy reads it every minute over ADB: from Android's thermal service (Android 10+), else the CPU thermal zones (Exynos BIG/MID/LITTLE, Snapdragon cpu-*, MediaTek mtktscpu, …); through `su` if the plain ADB shell can't read them and Shell has root. Hover the CPU °C cell to see where a value came from, or why there is none.
+**CPU temperature.** ccminer can't report it on phones (it only reads `/sys/class/hwmon`, which phones don't have), and Android doesn't let Termux read the temperature sensors. With ADB on, the proxy reads it every minute over ADB from the CPU thermal zones (Exynos BIG/MID/LITTLE, Snapdragon cpu-*, MediaTek mtktscpu, …). On phones where the plain ADB shell can't read those, it asks Android's thermal service (Android 10+), or reads the zones through `su` if Shell has root, every `adb.tempEveryMin` (3) minutes. Hover the CPU °C cell to see where a value came from, or why there is none.
 
-**What it shows.** Every minute the proxy checks each known device's ADB port and SSH ports and keeps the ADB connection open. Every 10 min (`adb.inventoryEveryMin`), and when you press *Refresh info*, it reads over ADB: make, brand, model and marketing name, codename, Android version / SDK / security patch, build, SoC, cores, RAM, free storage, kernel, battery, uptime, WiFi address and MAC, serial number, Android ID, **root** (Magisk / KernelSU / APatch / su, its version, and whether the ADB shell may use it), Termux / Termux:Boot / Termux:API / UserLAnd versions, and the running ccminer command line. This fills the table's make/model/system columns without the device agent; new columns *Root*, *Access* (ADB · Termux · UserLAnd), *Termux*, *UserLAnd*, *Free storage*, *Info read*, *Notes*, and a *Rooted or not* filter.
+**Power and heat.** The same reading, every minute (`adb.liveEveryMin`), shows what keeps a phone from running at full speed. It reads a few dozen small kernel files with the phone's own shell. That starts no program on the phone and needs no root, and costs about 0.03 s of CPU time on a Galaxy S8.
+- **Power warnings:** Samsung's power chip reports `SMPL_WARN` when the supply voltage sags, and the hardware then slows the CPU without Android's CPU MHz showing it. The kernel counts these, so the column is exact: warnings per second over the last hour, or since the phone's last start if that was less than an hour ago. S8s at full speed show 0 to 9 per second, S8s with a weak supply thousands; the dot turns orange from 10 and red from 100. Other models use 0.5 and 5, a first guess, because an S10 can't count more than 10 per second. Check the charger, the cable or the dummy battery, then restart the phone. On phones without the counter, the kernel log is searched every `adb.powerEveryMin` (10, 0 = off) minutes instead (needs root over ADB), and the column shows warnings per hour.
+- **Charger:** the most current the phone takes from its charger. It decides this when it is plugged in or starts. An orange dot means it couldn't tell what kind of charger it is, which points to a bad cable or charger.
+- **Heat limit:** how far the phone holds its cores below their top clock because the chip is hot. Hover for the limit and the average clock of each group of cores.
+- **Battery:** the kernel's own level and temperature. Android's are made up while the setup profile spoofs the battery. `none` means the phone finds no battery sensor.
+
+The *Power warnings* and *Slowed by heat* filters list the phones concerned, and the CPU temperature card counts them.
+
+**What it shows.** Every minute the proxy checks each known device's ADB port and keeps the ADB connection open. The SSH ports are checked every `adb.sshEveryMin` (10) minutes while ADB is connected, else every minute. Once a day (`adb.inventoryEveryMin`), 5 minutes after a phone has restarted, after *Apply profile*, and when you press *Refresh info*, it reads over ADB: make, brand, model and marketing name, codename, Android version / SDK / security patch, build, SoC, cores, RAM, free storage, kernel, battery, uptime, WiFi address and MAC, serial number, Android ID, **root** (Magisk / KernelSU / APatch / su, its version, and whether the ADB shell may use it), Termux / Termux:Boot / Termux:API / UserLAnd versions, and the running ccminer command line. Phones that are still being set up (no Termux, or no root for Shell) are read every hour. This fills the table's make/model/system columns without the device agent; new columns *Root*, *Access* (ADB · Termux · UserLAnd), *Termux*, *UserLAnd*, *Free storage*, *Info read*, *Notes*, and a *Rooted or not* filter.
 
 **Device details.** Click a device's name (or *Details*): all facts, connection state with the reason when something doesn't work, notes (kept on the proxy), and actions: *Refresh info*, *Reconnect ADB*, *Reboot*, *Install ADB key*, *Run command*, *Remove*.
 
@@ -224,7 +232,11 @@ The proxy can also keep a registry of your phones: what each one is, whether it'
 | `bin` | `"adb"` | path of the adb tool if it's not on `PATH` |
 | `port` | `5555` | ADB port on the phones |
 | `timeoutSec` | `20` | for single adb calls (commands use `ssh.timeoutSec`) |
-| `inventoryEveryMin` | `10` | how often device info is re-read |
+| `liveEveryMin` | `1` | how often temperature, power warnings, charger, heat limit, battery and uptime are read; `0` = off, then only temperature and power warnings are read, the older way |
+| `inventoryEveryMin` | `1440` | how often device info is re-read, if the phone doesn't restart |
+| `sshEveryMin` | `10` | how often the SSH ports are checked while ADB is connected |
+| `tempEveryMin` | `3` | phones where the reading above finds no CPU sensor: how often the temperature is read |
+| `powerEveryMin` | `10` | phones without a low-voltage counter: how often the kernel log is searched; `0` = off |
 | `parallel` | `6` | phones worked on at the same time |
 | `scan` | `[]` | ranges for *Scan network*, e.g. `["192.168.1.0/24"]`; empty = the proxy's own networks |
 
@@ -233,7 +245,7 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 # Many phones (hundreds)
 
 - **History** is kept in `data/history/` (one small line per minute appended to a file per day; 24 h of minutes and 30 days of 15-minute points), not in `stats.json`. At 400 phones: ~28 MB in memory and ~33 MB on disk, one ~8 KB append a minute, instead of a 52 MB `stats.json` rewritten every 5 minutes. The first start moves the old history out of `stats.json` (a copy is kept as `stats.json.before-history`).
-- **ADB:** one `adb devices` per minute tells which phones are still connected; only the others get `adb connect`. CPU temperature is read every `adb.tempEveryMin` (3) minutes per phone. The kernel log is checked for power warnings every `adb.powerEveryMin` (10, 0 = off) minutes per phone (needs root over ADB): Samsung's power chip logs `SMPL_WARN` when the supply voltage sags, and the hardware then slows the CPU without Android's CPU MHz showing it. The **Power warnings** column shows them per hour (red from 10/h), the **Power warnings** filter lists the phones that have any, and the CPU temperature card counts them. Check the charger, cable or dummy battery of those phones. Raise `adb.parallel` (6) to 16-24 for hundreds of phones. `adb.servers` (1) spreads the phones over several adb servers on ports `adb.serverPort` (5037) and up; each phone always uses the same one.
+- **ADB:** one `adb devices` per minute tells which phones are still connected; only the others get `adb connect`. The reading every minute takes about 0.15 s per phone, so 400 phones keep the 6 slots of `adb.parallel` busy for about 10 s of every minute. Device info takes longer, so at most 12 phones a minute are read again, also when all of them restart after a power cut. Raise `adb.parallel` (6) to 16-24 for hundreds of phones. `adb.servers` (1) spreads the phones over several adb servers on ports `adb.serverPort` (5037) and up; each phone always uses the same one.
 
 # Farm setup profile
 
@@ -288,7 +300,7 @@ Dry run without the proxy (read-only, saves nothing): `node deploy/farm-check.js
 
 The **Miner versions** card (below Remote commands) shows which ccminer every phone has and puts a new one on many phones at once. It works over SSH (Termux, port 8022; or another port from `ssh.ports`, e.g. UserLAnd 2022), so it needs the same setup as Remote commands: `ssh.enabled` and `dashboard.auth`.
 
-**What it shows.** For each device: the miner program it runs (or has installed), how it was started (screen session or background), the command line, its checksum, the build (branch + commit) when it was built by the proxy, and whether the previous version is kept. Devices are checked every hour (`miner.checkEveryMin`) and after every job; *Check devices* does it now. The newest commit of the source branch (default `zzpajk/CCminer-ARM-optimized` @ `variants`) is looked up on GitHub, so the table's **Miner build** column and the card show who is on the newest build (green) and who isn't (amber · update).
+**What it shows.** For each device: the miner program it runs (or has installed), how it was started (screen session or background), the command line, its checksum, the build (branch + commit) when it was built by the proxy, and whether the previous version is kept. Devices are checked once a day (`miner.checkEveryMin`), when a miner or phone has restarted, and after every job; *Check devices* does it now. The newest commit of the source branch (default `zzpajk/CCminer-ARM-optimized` @ `variants`) is looked up on GitHub, so the table's **Miner build** column and the card show who is on the newest build (green) and who isn't (amber · update).
 
 **Three ways to get a miner onto phones:**
 1. **Build newest on each phone** – each phone installs what's missing of git, curl, screen and bash (`pkg install` in Termux, `apt-get` in UserLAnd), fetches the newest commit of the branch into `~/.verusproxy/ccminer-src` and runs the fork's own `build-verus.sh` (it installs clang and the build tools the first time; a few minutes per phone, all phones at once). Builds run in the background on the phone; the card shows each phone's progress, and keeps following them if the proxy restarts. *Pause mining while building* makes builds much faster; mining is started again afterwards, also when the build fails.
@@ -311,7 +323,7 @@ Device details (click a name) show the same per device, with *Check*, *Build new
 | `match` | `ccminer` | the running miner is the process with this in its program name |
 | `sshPort` | `0` (= `ssh.port`) | default port for miner jobs; the card can pick another one from `ssh.ports` |
 | `buildTimeoutMin` | `120` | stop following a build after this |
-| `checkEveryMin` | `60` | how often devices are checked |
+| `checkEveryMin` | `1440` | how often devices are checked, if the miner doesn't restart |
 | `archs` | `["aarch64", "arm"]` | program types accepted for download/copy |
 
 # Pool failover
