@@ -533,7 +533,7 @@ const state = {
 // columns added in a later version start hidden if they are hidden by default
 (() => {
   const seen = store.get('colsSeen', null);
-  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','heat','power','charger','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
+  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','heat','power','charger','contacts','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
   if (seen) {
     const fresh = all.filter(k => !seen.includes(k) && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k));
     if (fresh.length) { state.hiddenCols = state.hiddenCols.concat(fresh); store.set('hiddenCols', state.hiddenCols); }
@@ -565,6 +565,7 @@ const COLS = [
   { key: 'heat', label: 'Heat limit', num: true, val: w => w.heat ? w.heat.cut ?? Math.max(...w.heat.parts.map(h => 100 * h.step / h.max)) : null },
   { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? (w.powerWarn.counter ? w.powerWarn.perSec * 3600 : w.powerWarn.perHour) : null },
   { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
+  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA) : null },
   { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
   { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
@@ -861,16 +862,32 @@ function usualCharger(model) {      // the most common limit among phones of thi
   return top && top[1] > 1 ? Number(top[0]) : null;
 }
 function chargerText(c) { return c.mA ? fmtInt(c.mA) + ' mA' : 'none'; }
-function chargerWhy(c) {
+function chargerWhy(c, fed) {
   if (!c.mA) return 'No charger on the USB port; the phone runs from its battery or battery contacts.';
   if (c.code === 2) return 'The phone could not tell what kind of charger this is and stays at a low limit. That points to a bad cable or charger: replace it, then restart the phone.';
+  if (c.code === 4 && fed) return 'The phone takes the charger for a computer\'s USB port. The rest of its power comes in through the battery contacts.';
   if (c.code === 4) return 'The phone takes the charger for a computer\'s USB port. That is fine if it gets its power on the battery contacts; otherwise try another cable or charger.';
   return '';
 }
 function chargerTitle(w) {
   if (!w.charger) return noLiveWhy(w);
-  const usual = usualCharger(w.model), why = chargerWhy(w.charger);
+  const usual = usualCharger(w.model), why = chargerWhy(w.charger, isFed(w));
   return 'The most current the phone takes from its charger. It decides this when it is plugged in or starts.' + (why ? '\n\n' + why : '') + (usual !== null ? '\n\nMost ' + w.model + ' here: ' + chargerText({ mA: usual }) : '');
+}
+// power that comes in through the battery contacts instead of the USB port
+function isFed(w) { return !!(w.contacts && w.contacts.mA > 0); }
+function contactsText(c) {
+  if (c.battery) return 'battery';
+  return c.mA ? fmtInt(c.mA) + ' mA' + (c.mV ? ' · ' + (c.mV / 1000).toFixed(2) + ' V' : '') : 'none';
+}
+function contactsWhy(c) {
+  if (c.battery) return 'A battery with its sensor is connected here.';
+  if (c.mA) return 'Power comes in through the battery contacts' + (c.mV ? ': about ' + (c.mA * c.mV / 1e6).toFixed(1) + ' W, on top of what the USB port gives.' : '.');
+  return 'No power comes in through the battery contacts' + (c.mV >= 3000 ? ', although there are ' + (c.mV / 1000).toFixed(2) + ' V on them.' : '.');
+}
+function contactsTitle(w) {
+  if (!w.contacts) return noLiveWhy(w);
+  return contactsWhy(w.contacts) + '\n\nMeasured by the phone itself, an average over some seconds. Sort by this column to group the phones that are fed this way.';
 }
 function batteryText(w) {
   if (w.noBattery) return 'none found' + (w.batteryMv >= 3000 ? ' · ' + (w.batteryMv / 1000).toFixed(2) + ' V on its contacts' : '');
@@ -1075,6 +1092,11 @@ function renderTable() {
           const ch = w.charger;
           const td = cell(tr, !ch ? '—' : ch.code === 2 ? dot('--serious', chargerText(ch), 'temp') : chargerText(ch), 'num');
           td.title = chargerTitle(w);
+          break;
+        }
+        case 'contacts': {
+          const td = cell(tr, w.contacts ? contactsText(w.contacts) : '—', 'num');
+          td.title = contactsTitle(w);
           break;
         }
         case 'battery': {
@@ -2254,7 +2276,8 @@ function renderDrawer() {
     if (pw) pw.title = powerTitle(w, now);
     d.appendChild(factList([
       ['Power warnings', pw],
-      ['Charger', w.charger ? lines([chargerText(w.charger), chargerWhy(w.charger)].filter(Boolean)) : null],
+      ['Charger', w.charger ? lines([chargerText(w.charger), chargerWhy(w.charger, isFed(w))].filter(Boolean)) : null],
+      ['Battery contacts', w.contacts && !w.contacts.battery ? lines([contactsText(w.contacts), contactsWhy(w.contacts)]) : null],
       ['Battery', w.noBattery || w.batteryLevel != null ? batteryText(w) : null],
       ['CPU', w.cpuTemp != null ? dot(tempLevel(w.cpuTemp)[0], w.cpuTemp.toFixed(0) + ' °C', 'status') : null],
       ['Heat limit', w.heat ? lines(heatParts(w)) : null],
@@ -3025,6 +3048,7 @@ const Demo = (() => {
     return {
       powerWarn: { counter: true, perSec, lastPerSec: perSec * 1.02, seenDay: Math.round(perSec * Math.min(up, 86400)), daySpanSec: Math.min(up, 86400), total: Math.round(perSec * up), upSec: up, level: weak ? 2 : 0, lastAt: perSec ? now - 25e3 : null, ts: now - 25e3 },
       charger: { mA: weak ? 1000 : usb ? 500 : 1800, code: weak ? 2 : usb ? 4 : 3 },
+      contacts: usb ? { battery: false, mA: 880 + Math.round(d.base / 1e4) % 230, mV: 4467 } : weak ? { battery: false, mA: 0, mV: 173 } : { battery: true, mA: 0, mV: 4120 },
       heat: { cut: Math.max(Math.round((1 - big / 2314) * 100), Math.round((1 - small / 1690) * 100)), level: [0, 0, 1, 1, 2][step], parts: [{ cores: 'big', step, max: 12, mhz: big, top: 2314 }, { cores: 'small', step: step > 1 ? 1 : 0, max: 8, mhz: small, top: 1690 }] },
       clocks: [{ cores: 'small', avg: small - 4, top: 1690 }, { cores: 'big', avg: big - 21, top: 2314 }],
       liveTs: now - 25e3, deviceUptime: up,
