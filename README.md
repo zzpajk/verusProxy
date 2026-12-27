@@ -89,22 +89,24 @@ The proxy now has a built-in web dashboard for all devices mining through it.
 Open `http://<proxy-ip>:8080/` (port set by `dashboard.port`).
 
 - **Hashrate chart** – fleet total, the total of whatever the filters select, and any number of individual devices (tick them in the table, or press *Plot filtered devices*). Ranges 1h / 6h / 24h / 7d / 30d. Toggle between **device-reported** (ccminer's own number) and **pool-side** (calculated from accepted shares × share difficulty — what the pool actually credits).
-- **Device table** – drag column headers (or use the arrows under *Columns*) to reorder, sort by any column, search, filter by status / make / system / temperature, choose columns. Shows make, model, SoC, Android/OS version, kernel, cores, CPU MHz, CPU temp, battery temp/level, reported & pool-side hashrate, hashrate per core, shares, reject %, miner version, IP, uptime, last share.
+- **Device table** – drag column headers (or use the arrows under *Columns*) to reorder, sort by any column, search, filter by status / make / system / temperature, choose columns. Shows make, model, SoC, Android/OS version, kernel, cores, CPU MHz, CPU temp, battery temp/level, reported & pool-side hashrate, hashrate per core, shares, reject %, miner version, IP, uptime, last share. Values that belong together share a column (temperature with heat limit, USB charger with battery contacts, reported with pool-side hashrate, …): click either label in the header to sort by it. Under *Columns* each value can also be shown on its own.
 - Offline devices stay in the table so you notice dead phones (auto-removed after 14 days, or press *Forget*).
 - History is kept for 24h at 1-minute resolution and 30 days at 15-minute resolution, saved to `data/stats.json` so it survives restarts.
 - **Device registry** – with ADB on, every phone's make, model, Android version, root, apps and ways in (ADB, Termux SSH, UserLAnd SSH) are read and kept up to date; click a device's name (or *Details*) for everything about it plus actions. See [Device registry (ADB)](#device-registry-adb).
 
-## Device groups
+## Device tags
 
-Put devices in groups (a shelf, a room, a batch of phones…) to filter and chart them together. Each device is in at most one group, so group totals never double count. Groups are stored on the proxy in `data/groups.json`, so they survive restarts and are the same in every browser.
+Tag devices (a shelf, a room, how they are powered, a batch of phones…) to filter and chart them together. A device can have several tags (up to 20), so the totals of different tags can overlap. Tags are stored on the proxy in `data/tags.json`, so they survive restarts and are the same in every browser.
 
-- **One device:** pick a group in its *Group* column, or *New group…*.
-- **Many at once:** filter the table (e.g. make = Samsung), open **Groups** at the bottom of the table and *Move the N devices shown to* a group.
-- **Groups menu:** each group's devices online and total hashrate; tick a group to plot its total; *Show* filters the table to it; *Rename* (renaming onto an existing name merges the two); *Delete* (the devices stay, just without a group).
-- **Chart:** *Plot groups* draws one line per group (up to 6). A group line adds up its *current* members' history, so moving a device into a group also moves its past into that line.
-- The group filter also has *No group*, to find devices you haven't sorted yet.
+- **One device:** press **+** in its *Tags* column or details and tick tags, or type a new one. Click a tag to show only the devices that have it.
+- **Many at once:** filter the table (e.g. make = Samsung), open **Manage → Tags** under the table and press *Add tag* or *Remove tag* for the devices shown.
+- **Tags menu:** each tag's devices online and total hashrate; tick a tag to plot its total; *Show* filters the table to it; *Rename* (renaming onto an existing tag merges the two); *Delete* (the devices stay, just without the tag).
+- **Chart:** *Plot tags* draws one line per tag. A line adds up the history of the devices that have the tag *now*, so tagging a device also moves its past into that line.
+- The tag filter also has *No tags*, to find devices you haven't sorted yet.
 
-Devices are matched by worker name, so keep names unique and stable. Anyone who can open the dashboard can edit groups; set `dashboard.auth` if that should be restricted.
+Earlier versions had groups, one per device. The first start turns each group into a tag; `data/groups.json` stays as it was, for going back to an older version.
+
+Devices are matched by worker name, so keep names unique and stable. Anyone who can open the dashboard can edit tags; set `dashboard.auth` if that should be restricted.
 
 ## Adding devices by hand
 
@@ -116,7 +118,7 @@ phone22 192.168.1.62
 192.168.1.70
 ```
 
-Optionally put them straight into a group. Use the device's ccminer worker name as the name, so the row joins up with the mining data once it starts mining through the proxy. Only local network addresses are accepted (10.x, 172.16–31.x, 192.168.x, 100.64–127.x).
+Optionally give them a tag right away. Use the device's ccminer worker name as the name, so the row joins up with the mining data once it starts mining through the proxy. Only local network addresses are accepted (10.x, 172.16–31.x, 192.168.x, 100.64–127.x).
 
 An added device shows as:
 - **Not mining**: it answers on ADB or one of its SSH ports, but it isn't mining through the proxy;
@@ -221,7 +223,7 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 
 **Finding phones** (*Find phones* under the table):
 - **On USB** — phones plugged into the proxy machine. *Switch to WiFi & add* runs `adb tcpip 5555`, reads the phone's WiFi address, connects and adds it under the name you type. Unplug it afterwards. Phones that still have to accept the USB debugging prompt are listed too.
-- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, name them (use the ccminer worker name so mining data joins up), pick a group, *Add selected*.
+- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, name them (use the ccminer worker name so mining data joins up), pick a tag, *Add selected*.
 
 **Phones are recognised by Android ID**, so a phone that gets a new address from DHCP is updated by the next scan, and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
 
@@ -257,7 +259,7 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 **Termux packages** (Termux miners, always on): the setup check starts `git`, `ssh` and `curl` from Termux as root and flags any that no longer start. That happens after a partial `pkg install` upgrades one package past the libraries the phone has (for example `CANNOT LINK EXECUTABLE "git": library "libcrypto.so.4" not found`), which stops the benchmark runner from pulling and pushing. Apply fixes it with a full package upgrade (`apt-get full-upgrade`, keeping config files), run as the Termux user over ADB root (SSH when there is no ADB root). Mining keeps running. Set up phone and miner builds also upgrade all packages before installing any, so this does not happen again.
 
 **Keys (phones run headless and cannot approve a key on the screen).** Every phone on the farm accepts the ADB and SSH keys in the box's list, kept in sync by the setup check and Apply:
-- `farm.defaults.adbKeys` / `farm.defaults.sshKeys` in `config.local.json` (a list of lines, or one string with a key per line; group and device entries add to them), and/or the files `data/keys/adb_keys.txt` and `data/keys/authorized_keys.txt` (one key per line, `#` comments).
+- `farm.defaults.adbKeys` / `farm.defaults.sshKeys` in `config.local.json` (a list of lines, or one string with a key per line; tag and device entries add to them), and/or the files `data/keys/adb_keys.txt` and `data/keys/authorized_keys.txt` (one key per line, `#` comments).
 - The box's own keys (`~/.android/adbkey.pub`, `~/.ssh/id_ed25519.pub`) are always included.
 - On the phone: `/data/misc/adb/adb_keys` (only keys the box added are replaced; keys accepted on the phone stay) and a `# BEGIN/END verusproxy keys` block in Termux's `~/.ssh/authorized_keys`. adbd picks up new keys without a restart.
 - A laptop's ADB key: Windows `%USERPROFILE%\.android\adbkey.pub`, macOS/Linux `~/.android/adbkey.pub` (made the first time `adb` runs there). Its SSH key: `~/.ssh/id_ed25519.pub` (`ssh-keygen -t ed25519` if there is none).
@@ -265,11 +267,11 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 
 One profile says how every phone should be set up; the proxy checks each phone against it every hour over ADB and shows the result in the **Setup** column (In sync / Drifted / Not set up) and under *Farm setup* in the device details. The check only reads (packages, `~/.termux/boot`, `dumpsys`, properties, Magisk's root list); it changes nothing on the phones. Needs `adb.enabled` and `dashboard.auth`; it runs as root when the ADB shell has root, otherwise some items show "?".
 
-Settings: `farm.defaults`, then `farm.groups["<dashboard group>"]`, then `farm.devices["<device name>"]`, later ones win key by key. Each merged profile has a short stamp (printed at startup and shown per device); the managed boot script carries it as `# verusproxy-profile: <stamp>`.
+Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devices["<device name>"]`, later ones win key by key. If a device has several tags with settings, they apply in the order they have in the config file; the device details show which ones were used. (`farm.groups`, the name from before tags, still works.) Each merged profile has a short stamp (printed at startup and shown per device); the managed boot script carries it as `# verusproxy-profile: <stamp>`.
 
 ```json
 "farm": {
-    "groups": { "slow S8s": { "cpuset": "0-3" } },
+    "tags": { "slow S8s": { "cpuset": "0-3" } },
     "devices": { "s20tx": { "batterySpoof": false, "minerBuild": "a1b2c3d" } }
 }
 ```
@@ -384,7 +386,7 @@ Statuses in the device table:
 | Online | connected to the proxy |
 | Reconnecting | disconnected less than a minute ago |
 | No shares | connected, but no accepted share for much longer than this device normally needs: 6× its average time between shares (hover the status to see it), and at least `staleAfterSec`. The pool's share difficulty is set for the whole fleet, so a single phone can easily go several minutes without a share; that alone isn't flagged |
-| Mining elsewhere | not connected, but its ccminer API answers and says it's on another pool (usually its backup pool) — hover for the pool. Its own speed is shown greyed out and is not counted in any totals (fleet, average, groups, chart) |
+| Mining elsewhere | not connected, but its ccminer API answers and says it's on another pool (usually its backup pool) — hover for the pool. Its own speed is shown greyed out and is not counted in any totals (fleet, average, tags, chart) |
 | Offline | not connected and ccminer not reachable |
 
 If *every* device shows Reconnecting at the same moment, the proxy restarted or its stratum process did. `journalctl -u verusproxy` then shows `worker … died (exit code …)` or a fresh `VerusProxy v…` start line, and `journalctl -u verusproxy-watchdog` shows watchdog restarts. A delayed internal update no longer flips devices to Reconnecting; the dashboard header shows a warning instead.
@@ -393,7 +395,7 @@ For a backup pool in ccminer's own config, add `"time-limit": 900` to the backup
 
 # Remote commands (SSH)
 
-Run shell commands on one device, a group, or every device shown in the table, from the dashboard, and see each device's output. It uses Termux's SSH server (port 8022) and the proxy machine's own `ssh` client.
+Run shell commands on one device, all devices with a tag, or every device shown in the table, from the dashboard, and see each device's output. It uses Termux's SSH server (port 8022) and the proxy machine's own `ssh` client.
 
 **It is off by default**, because it gives anyone who can use the dashboard a shell on every phone. To turn it on:
 
@@ -402,7 +404,7 @@ Run shell commands on one device, a group, or every device shown in the table, f
 3. On each phone in Termux: `pkg install openssh`, `passwd` (set a password), `sshd`. To start sshd with the phone, add `sshd` to `~/.termux/boot/` (Termux:Boot app).
 4. On the proxy machine, **as the user the proxy runs as** (e.g. `pi`): `./deploy/ssh-copy-key.sh`. It creates an SSH key if there is none and installs it on every device the dashboard knows, asking each device's Termux password once. Pass IP addresses to do only some devices. The dashboard's *Setup* button also shows the public key and a one-liner to paste in Termux.
 
-Then use the **Remote commands** panel below the device table: pick the devices (*devices shown in the table*, a group, or one device; each row's *Run* button picks that device), pick the way in (Termux SSH, other `ssh.ports`, or ADB — see [Device registry](#device-registry-adb)), type a command or click a saved command, and press *Run*. You confirm the exact devices first. Results appear per device as they finish, failures first, with a plain-English hint (sshd not running, key not installed, device unreachable, timed out); *Retry failed* re-runs on just those.
+Then use the **Remote commands** panel below the device table: pick the devices (*devices shown in the table*, a tag, or one device; each row's *Run* button picks that device), pick the way in (Termux SSH, other `ssh.ports`, or ADB — see [Device registry](#device-registry-adb)), type a command or click a saved command, and press *Run*. You confirm the exact devices first. Results appear per device as they finish, failures first, with a plain-English hint (sshd not running, key not installed, device unreachable, timed out); *Retry failed* re-runs on just those.
 
 | `ssh` setting | default | |
 |---|---|---|
@@ -480,10 +482,10 @@ sudo systemctl enable --now verusproxy-watchdog.timer
 ### API
 
 `GET /api/health`, `GET /api/stats`, `GET /api/history?range=1h|6h|24h|7d|30d&metric=rep|eff`, `GET /api/pools`, `POST /api/report`.
-With header `X-VP-Control: 1`: `POST /api/forget {"worker": "..."}`, `POST /api/devices/add {"devices": [{"name": "phone21", "ip": "192.168.1.61"}], "group": "Shelf A"}`, `POST /api/groups/{assign,create,rename,delete}`.
+With header `X-VP-Control: 1`: `POST /api/forget {"worker": "..."}`, `POST /api/devices/add {"devices": [{"name": "phone21", "ip": "192.168.1.61"}], "tag": "Shelf A"}`, `POST /api/tags/{add,remove} {"workers": ["..."], "tag": "..."}`, `POST /api/tags/{create,rename,delete}`.
 Remote commands (needs `ssh.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/ssh`, `POST /api/ssh/run {"workers": ["phone01"], "command": "uptime"}` (or `"preset": "Uptime"`), `GET /api/ssh/run?id=...`.
 Miner updates (needs `ssh.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/miner`, `GET /api/miner/job?id=...`, `POST /api/miner/{check,build,rollback} {"workers": [...], "restart": true, "stopMining": false, "port": 8022}`, `POST /api/miner/install {"workers": [...], "sha256": "..."}`, `POST /api/miner/add-url {"url": "..."}`, `POST /api/miner/add-device {"worker": "..."}`, `POST /api/miner/{delete,rename} {"sha256": "...", "label": "..."}`, `POST /api/miner/latest`.
-Device registry (needs `adb.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/registry`, `POST /api/registry/refresh {"workers": [...]}`, `POST /api/registry/{reconnect,reboot} {"worker": "..."}`, `POST /api/registry/scan`, `POST /api/registry/add-found {"devices": [{"ip": "...", "name": "..."}], "group": "..."}`, `POST /api/registry/usb-enable {"serial": "...", "name": "..."}`, `POST /api/registry/install-key {"workers": [...]}`, `POST /api/devices/notes {"worker": "...", "notes": "..."}`. ADB commands: `POST /api/ssh/run {"workers": [...], "channel": "adb" | "adbroot", "command": "..."}`.
+Device registry (needs `adb.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/registry`, `POST /api/registry/refresh {"workers": [...]}`, `POST /api/registry/{reconnect,reboot} {"worker": "..."}`, `POST /api/registry/scan`, `POST /api/registry/add-found {"devices": [{"ip": "...", "name": "..."}], "tag": "..."}`, `POST /api/registry/usb-enable {"serial": "...", "name": "..."}`, `POST /api/registry/install-key {"workers": [...]}`, `POST /api/devices/notes {"worker": "...", "notes": "..."}`. ADB commands: `POST /api/ssh/run {"workers": [...], "channel": "adb" | "adbroot", "command": "..."}`.
 Pool control (needs `dashboard.auth` and header `X-VP-Control: 1`): `POST /api/pools/switch {"index": 1}`, `POST /api/pools/auto {"enabled": true}`, `POST /api/pools/reset-preferred`.
 
 The dashboard is meant for your LAN. If you expose it to the internet, set `auth` and put it behind HTTPS.
