@@ -565,7 +565,7 @@ const COLS = [
   { key: 'heat', label: 'Heat limit', num: true, val: w => w.heat ? w.heat.cut ?? Math.max(...w.heat.parts.map(h => 100 * h.step / h.max)) : null },
   { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? (w.powerWarn.counter ? w.powerWarn.perSec * 3600 : w.powerWarn.perHour) : null },
   { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
-  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA) : null },
+  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA || (contactsLive(w.contacts) ? w.contacts.mV / 1e5 : 0)) : null },
   { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
   { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
@@ -876,18 +876,21 @@ function chargerTitle(w) {
 }
 // power that comes in through the battery contacts instead of the USB port
 function isFed(w) { return !!(w.contacts && w.contacts.mA > 0); }
+// something is connected there: open contacts show 0 to 0.4 V (S8)
+function contactsLive(c) { return !c.battery && (c.mA > 0 || c.mV >= 2000); }
 function contactsText(c) {
   if (c.battery) return 'battery';
-  return c.mA ? fmtInt(c.mA) + ' mA' + (c.mV ? ' · ' + (c.mV / 1000).toFixed(2) + ' V' : '') : 'none';
+  return contactsLive(c) ? fmtInt(c.mA) + ' mA' + (c.mV ? ' · ' + (c.mV / 1000).toFixed(2) + ' V' : '') : 'none';
 }
 function contactsWhy(c) {
   if (c.battery) return 'A battery with its sensor is connected here.';
   if (c.mA) return 'Power comes in through the battery contacts' + (c.mV ? ': about ' + (c.mA * c.mV / 1e6).toFixed(1) + ' W, on top of what the USB port gives.' : '.');
-  return 'No power comes in through the battery contacts' + (c.mV >= 3000 ? ', although there are ' + (c.mV / 1000).toFixed(2) + ' V on them.' : '.');
+  if (contactsLive(c)) return 'There are ' + (c.mV / 1000).toFixed(2) + ' V on the battery contacts, but no power comes in there: all of it comes from the USB port.';
+  return 'Nothing is connected to the battery contacts, or it gives no voltage.';
 }
 function contactsTitle(w) {
   if (!w.contacts) return noLiveWhy(w);
-  return contactsWhy(w.contacts) + '\n\nMeasured by the phone itself, an average over some seconds. Sort by this column to group the phones that are fed this way.';
+  return contactsWhy(w.contacts) + '\n\nMeasured by the phone itself, an average over some seconds. Sort by this column to group the phones with something on these contacts.';
 }
 function batteryText(w) {
   if (w.noBattery) return 'none found' + (w.batteryMv >= 3000 ? ' · ' + (w.batteryMv / 1000).toFixed(2) + ' V on its contacts' : '');
