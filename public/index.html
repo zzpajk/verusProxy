@@ -65,6 +65,7 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
 .kpi .value { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; margin-top: 2px; white-space: nowrap; }
 .kpi.hero .value { font-size: 34px; }
 .kpi .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .sub div { white-space: normal; }
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: 1 / -1; } }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 12px; }
@@ -518,7 +519,7 @@ const state = {
 // columns added in a later version start hidden if they are hidden by default
 (() => {
   const seen = store.get('colsSeen', null);
-  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
+  const all = ['plot','status','name','group','make','model','soc','os','root','access','setup','kernel','arch','cores','freq','ram','storage','temp','heat','power','charger','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
   if (seen) {
     const fresh = all.filter(k => !seen.includes(k) && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k));
     if (fresh.length) { state.hiddenCols = state.hiddenCols.concat(fresh); store.set('hiddenCols', state.hiddenCols); }
@@ -688,8 +689,8 @@ function renderKpis() {
   const colVal = (k) => COLS.find(c => c.key === k).val, most = (k) => (a, b) => colVal(k)(b) - colVal(k)(a);
   const slowed = s.workers.filter(w => w.status !== 'offline' && w.heat && w.heat.level).sort(most('heat'));
   const weak = s.workers.filter(w => w.status !== 'offline' && w.powerWarn && w.powerWarn.level).sort(most('power'));
-  if (slowed.length) $('kTempSub').textContent += ' · ' + slowed.length + ' slowed by heat';
-  if (weak.length) $('kTempSub').textContent += ' · ⚡ ' + weak.length + (weak.length === 1 ? ' phone' : ' phones') + ' with power warnings';
+  const limits = [weak.length ? '⚡ ' + weak.length + ' weak power' : '', slowed.length ? slowed.length + ' slowed by heat' : ''].filter(Boolean).join(' · ');
+  if (limits) { const l2 = document.createElement('div'); l2.textContent = limits; $('kTempSub').appendChild(l2); }
   $('kTempSub').title = [
     weak.length ? 'Power warnings in the last hour:\n' + weak.map(w => dname(w) + ': ' + powerText(w.powerWarn)).join('\n') : '',
     slowed.length ? 'Clock limit because of heat:\n' + slowed.map(w => dname(w) + ': ' + heatText(w.heat)).join('\n') : ''
@@ -822,7 +823,8 @@ function heatText(h) {
   return m.step + ' of ' + m.max;
 }
 function heatParts(w) {
-  return w.heat.parts.slice().sort((a, b) => (b.top || 0) - (a.top || 0)).map(h => (h.cores ? h.cores + ' cores: ' : '') + (h.top ? (h.step ? 'at most ' + fmtInt(h.mhz) + ' of ' : 'full ') + fmtInt(h.top) + ' MHz, ' : '') + 'step ' + h.step + ' of ' + h.max);
+  return w.heat.parts.slice().sort((a, b) => (b.top || 0) - (a.top || 0)).map(h => (h.cores ? h.cores + ' cores: ' : '') +
+    [h.top ? (h.step ? fmtInt(h.mhz) + ' of ' : 'full ') + fmtInt(h.top) + ' MHz' : '', h.step || !h.top ? 'step ' + h.step + ' of ' + h.max : ''].filter(Boolean).join(' · '));
 }
 function clockText(w) {
   const c = (w.clocks || []).filter(x => x.avg !== null).slice().reverse();
