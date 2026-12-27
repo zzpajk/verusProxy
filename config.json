@@ -92,6 +92,7 @@
             "klusterOff": true,
             "userlandOff": true,
             "keepForeground": true,
+            "lockScreenOff": true,
             "screenTimeoutMin": 60,
             "statusLed": true,
             "expectedMHs": 0,
