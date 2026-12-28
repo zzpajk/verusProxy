@@ -48,7 +48,7 @@ body {
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+.wrap { padding: 20px 16px 48px; }
 header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 header h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
@@ -564,6 +564,14 @@ const COLS = [
   { key: 'plot', label: '', nosort: true, fixed: true },
   { key: 'status', label: 'Status', val: w => ({ online: 0, reconnecting: 1, stale: 2, elsewhere: 3, idle: 4, offline: 5 })[w.status] },
   { key: 'name', label: 'Name', val: w => dname(w).toLowerCase(), fixed: true },
+  { key: 'speed', label: 'Hashrate and pool-side', num: true },
+  { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
+  { key: 'other', label: 'Pool-side', num: true, val: w => state.metric === 'rep' ? w.effHashrate : w.repHashrate },
+  { key: 'perCore', label: 'Per core', num: true, val: w => { const h = hashOf(w); return h && w.cores ? h / w.cores : null; } },
+  { key: 'supply', label: 'Power supply', num: true },
+  { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
+  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA || (contactsLive(w.contacts) ? w.contacts.mV / 1e5 : 0)) : null },
+  { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'tags', label: 'Tags', val: w => tagsOf(w).join(', ').toLowerCase() || null },
   { key: 'phone', label: 'Phone' },
   { key: 'make', label: 'Make', val: w => (w.make || '').toLowerCase() },
@@ -585,15 +593,7 @@ const COLS = [
   { key: 'temp', label: 'CPU °C', num: true, val: w => w.cpuTemp },
   { key: 'heat', label: 'Heat limit', num: true, val: w => w.heat ? w.heat.cut ?? Math.max(...w.heat.parts.map(h => 100 * h.step / h.max)) : null },
   { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? (w.powerWarn.counter ? w.powerWarn.perSec * 3600 : w.powerWarn.perHour) : null },
-  { key: 'supply', label: 'Power supply', num: true },
-  { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
-  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA || (contactsLive(w.contacts) ? w.contacts.mV / 1e5 : 0)) : null },
-  { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
-  { key: 'speed', label: 'Hashrate and pool-side', num: true },
-  { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
-  { key: 'other', label: 'Pool-side', num: true, val: w => state.metric === 'rep' ? w.effHashrate : w.repHashrate },
-  { key: 'perCore', label: 'Per core', num: true, val: w => { const h = hashOf(w); return h && w.cores ? h / w.cores : null; } },
   { key: 'threads', label: 'Threads', num: true, val: w => w.threads ? w.threads.length : null },
   { key: 'sharesc', label: 'Shares', num: true },
   { key: 'shares', label: 'Accepted', num: true, val: w => w.accepted },
@@ -639,8 +639,15 @@ const colBy = (key) => COLS.find(c => c.key === key);
     }
     // columns added in a later version start hidden if they are hidden by default
     for (const k of all) if (!seen.includes(tagKey(k)) && k !== 'tags' && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k)) state.hiddenCols.push(k);
+    // hashrate and power supply moved up next to the name: once, also in an order saved before that
+    if (state.colOrder && !store.get('speedFirst', false)) {
+      const rest = state.colOrder.filter(k => k !== 'speed' && k !== 'supply');
+      rest.splice(rest.indexOf('name') + 1, 0, 'speed', 'supply');
+      state.colOrder = rest;
+    }
     for (const k of ['hiddenCols', 'colOrder', 'sort', 'plotted']) store.set(k, state[k]);
   }
+  store.set('speedFirst', true);
   store.set('colsSeen', all);
 })();
 
