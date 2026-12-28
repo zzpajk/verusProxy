@@ -1220,6 +1220,11 @@ function drawCell(tr, c, w, now) {
       const db = document.createElement('button'); db.className = 'sshbtn'; db.textContent = 'Details';
       db.title = 'Device details and actions'; db.addEventListener('click', () => openDrawer(w.name));
       td.appendChild(db);
+      if (screenOn(w)) {
+        const b = document.createElement('button'); b.className = 'sshbtn'; b.textContent = 'Screen';
+        b.title = 'See and use the screen of ' + dname(w); b.addEventListener('click', () => openScreen(w));
+        td.appendChild(b);
+      }
       if (state.ssh && state.ssh.enabled) {
         const b = document.createElement('button'); b.className = 'sshbtn'; b.textContent = 'Run';
         b.title = 'Run a command on ' + w.name;
@@ -2280,6 +2285,11 @@ async function regAction(path, body) {
     return await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
   } catch (e) { return { ok: false, error: 'proxy unreachable' }; }
 }
+// the phone's screen, in a window of its own (a tab on a phone), so several can be open side by side
+function screenOn(w) { return !state.demo && !!(w.conn && w.conn.adb === 'device'); }
+function openScreen(w) {
+  window.open('screen?d=' + encodeURIComponent(w.name) + (w.label ? '&n=' + encodeURIComponent(w.label) : ''), 'vp-screen-' + w.name, matchMedia('(pointer: coarse)').matches ? '' : 'width=440,height=900');
+}
 function openDrawer(name) {
   state.drawer = name; state.drawerMsg = null; state.drawerNotes = null;
   renderDrawer();
@@ -2378,6 +2388,7 @@ function renderDrawer() {
     if (to === null || to.trim() === (w.label || '')) return;
     await run('Renaming', 'devices/label', { worker: w.name, label: to.trim() }, (r) => r.label ? 'Now shown as ' + r.label + '.' : 'Shown by its worker name again.');
   });
+  if (adbOn && screenOn(w)) btn('Screen', 'See and use this phone\'s screen', () => openScreen(w));
   if (adbOn) {
     btn('Refresh info', 'Read make, model, Android, root, apps and battery over ADB now', () => run('Reading device info', 'registry/refresh', { workers: [w.name] }, (r) => r.results && r.results[0] && r.results[0].ok ? 'Device info updated.' : (r.results && r.results[0] ? r.results[0].error : 'done')));
     btn('Reconnect ADB', 'Drop and re-open the ADB connection', () => run('Reconnecting', 'registry/reconnect', { worker: w.name }, (r) => 'ADB: ' + r.state));

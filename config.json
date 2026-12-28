@@ -71,6 +71,10 @@
         "scan": []
     },
 
+    "screen": {
+        "maxPhones": 6
+    },
+
     "farm": {
         "checkEveryMin": 60,
         "defaults": {

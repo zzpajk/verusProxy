@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Phone screen</title>
+<script>try { var th = JSON.parse(localStorage.getItem('vp.theme')); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th); } catch (e) {}</script>
+<style>
+:root { color-scheme: light; --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --ring: rgba(11,11,11,.14); --wash: rgba(11,11,11,.05); --accent: #2a78d6; --bad: #d03b3b; --good: #0ca30c; --warn: #eda100; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ring: rgba(255,255,255,.14); --wash: rgba(255,255,255,.07); --accent: #3987e5; --bad: #e66767; } }
+:root[data-theme="dark"] { color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --ring: rgba(255,255,255,.14); --wash: rgba(255,255,255,.07); --accent: #3987e5; --bad: #e66767; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; background: var(--page); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+h1 { font-size: 15px; font-weight: 650; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status { color: var(--ink-2); font-size: 12.5px; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--warn)); margin-right: 6px; }
+main { flex: 1; min-height: 0; position: relative; margin: 0 12px; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+#note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, 90%); padding: 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--ring), 0 8px 28px rgba(0,0,0,.25); text-align: center; }
+#note p { margin: 0; overflow-wrap: anywhere; }
+#note button { margin-top: 12px; }
+.touch { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(57,135,229,.4); box-shadow: 0 0 0 2px #3987e5; pointer-events: none; }
+.touch.waiting { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .35; } }
+footer { padding: 8px 12px 12px; display: grid; gap: 8px; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+form { display: flex; gap: 6px; }
+button, input { font: inherit; color: var(--ink); height: 40px; border: 0; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); padding: 0 8px; }
+button { cursor: pointer; }
+button:hover { background: var(--wash); }
+button.main { background: var(--accent); color: #fff; box-shadow: none; padding: 0 18px; font-weight: 600; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input { flex: 1; min-width: 0; font-size: 16px; padding: 0 10px; }
+#msg { font-size: 12.5px; color: var(--bad); }
+#msg:empty { display: none; }
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><span id="status" role="status">Connecting</span></header>
+<main id="main">
+  <img id="view" alt="Screen of the phone" draggable="false" hidden>
+  <div id="note"><p id="noteText">Getting the first picture…</p><button id="noteBtn" class="main" type="button" hidden></button></div>
+</main>
+<footer>
+  <div id="msg" role="alert"></div>
+  <div class="keys">
+    <button type="button" data-key="back">Back</button>
+    <button type="button" data-key="home">Home</button>
+    <button type="button" data-key="recents">Recents</button>
+    <button type="button" data-key="wake">Wake</button>
+    <button type="button" data-key="sleep">Sleep</button>
+  </div>
+  <form id="textForm" autocomplete="off">
+    <input id="text" aria-label="Text to type on the phone" placeholder="Type on the phone" maxlength="500" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="submit">Send</button>
+    <button type="button" data-key="delete" aria-label="Delete one character" title="Delete one character">⌫</button>
+    <button type="button" data-key="enter" aria-label="Enter" title="Enter">↵</button>
+  </form>
+</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search), device = q.get('d') || '';
+const GAP = 1000;                  // rest between two pictures, so the phone can keep mining
+const PAUSE_AFTER = 3 * 60000;     // no touches for this long: stop asking for pictures
+let lastUse = Date.now(), paused = false, running = false, timer = null, url = null, soon = false, fails = 0, size = null;
+
+$('name').textContent = q.get('n') || device;
+document.title = (q.get('n') || device) + ' · screen';
+
+function status(text, color) { $('status').textContent = text; $('status').style.setProperty('--dot', 'var(--' + color + ')'); }
+function note(text, button, fn) {
+  $('note').hidden = !text; $('noteText').textContent = text || '';
+  $('noteBtn').hidden = !button; $('noteBtn').textContent = button || ''; $('noteBtn').onclick = fn || null;
+}
+
+async function frame() {
+  clearTimeout(timer);
+  if (running || paused || document.hidden) return;
+  running = true; soon = false;
+  const from = Date.now();
+  try {
+    const r = await fetch('api/screen/shot?worker=' + encodeURIComponent(device), { headers: { 'X-VP-Control': '1' }, cache: 'no-store' });
+    if (r.status === 401) { location.href = 'login'; return; }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+    const next = URL.createObjectURL(await r.blob()), old = url;
+    const img = new Image(); img.src = next; await img.decode();
+    size = { w: img.naturalWidth, h: img.naturalHeight };
+    $('view').src = url = next; $('view').hidden = false;
+    if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    fails = 0;
+    const off = r.headers.get('X-Screen-On') === '0';
+    status(off ? 'Screen is off' : 'Picture every ' + ((Date.now() - from + GAP) / 1000).toFixed(1) + ' s', off ? 'warn' : 'good');
+    if (off) note('The phone\'s screen is off.', 'Wake', () => key('wake')); else note('');
+  } catch (e) {
+    fails++;
+    const text = e instanceof TypeError ? 'The proxy is not answering.' : e.message;
+    status('No picture', 'bad');
+    note(text, 'Try again', () => { fails = 0; frame(); });
+  }
+  running = false;
+  if (Date.now() - lastUse > PAUSE_AFTER) return pause();
+  // after a failure wait longer each time
+  timer = setTimeout(frame, soon ? 0 : fails ? Math.min(3000 * fails, 30000) : GAP);
+}
+function pause() {
+  paused = true; clearTimeout(timer);
+  status('Paused', 'warn');
+  note('Paused, because nothing was touched for 3 minutes. The phone mines at full speed again.', 'Continue', resume);
+}
+function resume() { paused = false; lastUse = Date.now(); note(''); frame(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !paused) frame(); });
+
+async function send(body) {
+  if (paused) return resume();
+  lastUse = Date.now(); $('msg').textContent = '';
+  let r;
+  try {
+    const res = await fetch('api/screen/input', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify(Object.assign({ worker: device }, body)) });
+    if (res.status === 401) { location.href = 'login'; return false; }
+    r = await res.json();
+  } catch (e) { r = { ok: false, error: 'The proxy is not answering.' }; }
+  if (!r.ok) $('msg').textContent = 'Not sent: ' + r.error;
+  // show the result at once instead of after the usual rest
+  soon = true; frame();
+  return r.ok;
+}
+const key = (k) => send({ type: 'key', key: k });
+for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => key(b.dataset.key));
+$('textForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = $('text').value;
+  if (t && await send({ type: 'text', text: t }) && $('text').value === t) $('text').value = '';
+});
+
+// touches: where on the phone's screen, given that the picture is fitted into the view
+function at(e) {
+  const r = $('view').getBoundingClientRect(), k = Math.min(r.width / size.w, r.height / size.h);
+  const x = (e.clientX - r.left - (r.width - size.w * k) / 2) / k, y = (e.clientY - r.top - (r.height - size.h * k) / 2) / k;
+  return { x, y, inside: x >= 0 && y >= 0 && x < size.w && y < size.h };
+}
+const clamp = (v, max) => Math.round(Math.min(Math.max(v, 0), max - 1));
+let down = null;
+function mark(e) {
+  const r = $('main').getBoundingClientRect(), m = document.createElement('div');
+  m.className = 'touch'; m.style.left = e.clientX - r.left + 'px'; m.style.top = e.clientY - r.top + 'px';
+  $('main').appendChild(m); return m;
+}
+$('view').addEventListener('pointerdown', (e) => {
+  if (!size || down || e.button) return;
+  const p = at(e); if (!p.inside) return;
+  e.preventDefault();
+  try { $('view').setPointerCapture(e.pointerId); } catch (x) {}
+  down = { id: e.pointerId, p, t: Date.now(), cx: e.clientX, cy: e.clientY, far: false, mark: mark(e) };
+});
+$('view').addEventListener('pointermove', (e) => {
+  if (!down || e.pointerId !== down.id) return;
+  if (Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 10) down.far = true;
+  const r = $('main').getBoundingClientRect(); down.mark.style.left = e.clientX - r.left + 'px'; down.mark.style.top = e.clientY - r.top + 'px';
+});
+$('view').addEventListener('pointerup', async (e) => {
+  if (!down || e.pointerId !== down.id) return;
+  const d = down, p = at(e), ms = Date.now() - d.t; down = null;
+  const x = clamp(d.p.x, size.w), y = clamp(d.p.y, size.h);
+  d.mark.classList.add('waiting');
+  if (d.far) await send({ type: 'swipe', x, y, x2: clamp(p.x, size.w), y2: clamp(p.y, size.h), ms: Math.min(Math.max(ms, 100), 3000) });
+  else if (ms > 500) await send({ type: 'swipe', x, y, x2: x, y2: y, ms: Math.min(Math.max(ms, 800), 3000) });
+  else await send({ type: 'tap', x, y });
+  d.mark.remove();
+});
+$('view').addEventListener('pointercancel', () => { if (down) { down.mark.remove(); down = null; } });
+$('view').addEventListener('contextmenu', (e) => e.preventDefault());
+
+if (device) frame(); else note('No phone given. Open this page with the Screen button on the dashboard.');
+</script>
+</body>
+</html>
