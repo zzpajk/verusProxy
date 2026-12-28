@@ -17,8 +17,9 @@ header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
 h1 { font-size: 15px; font-weight: 650; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #status { color: var(--ink-2); font-size: 12.5px; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--warn)); margin-right: 6px; }
+#mode { height: 28px; font-size: 12.5px; }
 main { flex: 1; min-height: 0; position: relative; margin: 0 12px; }
-#view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+#view, #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
 #note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, 90%); padding: 16px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--ring), 0 8px 28px rgba(0,0,0,.25); text-align: center; }
 #note p { margin: 0; overflow-wrap: anywhere; }
 #note button { margin-top: 12px; }
@@ -39,10 +40,11 @@ input { flex: 1; min-width: 0; font-size: 16px; padding: 0 10px; }
 </style>
 </head>
 <body>
-<header><h1 id="name"></h1><span id="status" role="status">Connecting</span></header>
+<header><h1 id="name"></h1><span id="status" role="status">Connecting</span><button id="mode" type="button"></button></header>
 <main id="main">
+  <video id="video" aria-label="Screen of the phone" muted playsinline disablepictureinpicture hidden></video>
   <img id="view" alt="Screen of the phone" draggable="false" hidden>
-  <div id="note"><p id="noteText">Getting the first picture…</p><button id="noteBtn" class="main" type="button" hidden></button></div>
+  <div id="note"><p id="noteText">Connecting to the phone…</p><button id="noteBtn" class="main" type="button" hidden></button></div>
 </main>
 <footer>
   <div id="msg" role="alert"></div>
@@ -76,9 +78,121 @@ function note(text, button, fn) {
   $('noteBtn').hidden = !button; $('noteBtn').textContent = button || ''; $('noteBtn').onclick = fn || null;
 }
 
+// ---- live video: H.264 from the phone's own encoder, played through MediaSource ----
+const canLive = !!window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42e01f"');
+let mode = canLive ? 'live' : 'pictures', live = null, liveFails = 0;
+
+class Player {
+  constructor(video) {
+    this.video = video; this.queue = []; this.keys = []; this.sb = null; this.jump = null;
+    this.ms = new MediaSource();
+    this.url = URL.createObjectURL(this.ms);
+    video.src = this.url;
+    this.ms.addEventListener('sourceopen', () => this.pump(), { once: true });
+  }
+  // info: { codec, w, h, start }, sent before each new start of the video
+  info(i) { this.next = i; }
+  add(type, data) {
+    if (type === 'I') this.queue.push({ data, info: this.next }); else this.queue.push({ data, key: type === 'K' });
+    this.pump();
+  }
+  pump() {
+    if (this.closed || this.ms.readyState !== 'open' || (this.sb && this.sb.updating) || !this.queue.length) return;
+    const q = this.queue[0];
+    if (q.info) {
+      const type = 'video/mp4; codecs="' + q.info.codec + '"';
+      if (!this.sb) {
+        this.sb = this.ms.addSourceBuffer(type);
+        this.sb.addEventListener('updateend', () => { this.show(); this.pump(); });
+      } else if (this.type !== type) this.sb.changeType(type);
+      this.type = type; this.jump = q.info.start;
+    }
+    // drop what was shown, up to the last key frame: later frames need everything since then
+    const old = this.keys.filter(t => t < this.video.currentTime - 5).pop();
+    if (old > this.dropped + 5 || (old && this.dropped === undefined)) { this.dropped = old; this.keys = this.keys.filter(t => t >= old); this.sb.remove(0, old); return; }
+    this.queue.shift();
+    this.marking = q.key;
+    this.sb.appendBuffer(q.data);
+  }
+  show() {
+    const b = this.sb.buffered, v = this.video;
+    if (!b.length) return;
+    const end = b.end(b.length - 1);
+    if (this.marking) { this.keys.push(end - 0.02); this.marking = false; }
+    // after a new start the frames before it are missing: go to it
+    if (this.jump !== null && end > this.jump) { v.currentTime = this.jump; this.jump = null; }
+    if (v.paused) v.play().catch(() => {});
+  }
+  close() { this.closed = true; this.video.removeAttribute('src'); this.video.load(); URL.revokeObjectURL(this.url); }
+}
+
+function show(el) { $('view').hidden = el !== 'view'; $('video').hidden = el !== 'video'; }
+function stopLive() { if (live) { live.abort.abort(); if (live.player) live.player.close(); live = null; } }
+async function startLive() {
+  if (live || paused || document.hidden) return;
+  const me = live = { abort: new AbortController(), player: null };
+  let started = false, reason = 'The proxy is not answering.';
+  if ($('video').hidden) note('Starting live video…');
+  status('Connecting', 'warn');
+  try {
+    const r = await fetch('api/screen/live?worker=' + encodeURIComponent(device), { headers: { 'X-VP-Control': '1' }, cache: 'no-store', signal: me.abort.signal });
+    if (r.status === 401) { location.href = 'login'; return; }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+    const player = me.player = new Player($('video'));
+    const bad = new Promise((_, no) => { $('video').onerror = () => no(new Error('This browser could not play the video.')); });
+    bad.catch(() => {});
+    const reader = r.body.getReader();
+    let buf = new Uint8Array(0);
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), bad]);
+      if (me !== live) return;
+      if (done) break;
+      const all = new Uint8Array(buf.length + value.length); all.set(buf); all.set(value, buf.length); buf = all;
+      for (;;) {
+        if (buf.length < 5) break;
+        const len = new DataView(buf.buffer, buf.byteOffset).getUint32(1);
+        if (buf.length < 5 + len) break;
+        const type = String.fromCharCode(buf[0]), data = buf.slice(5, 5 + len);
+        buf = buf.subarray(5 + len);
+        if (type !== 'J') { player.add(type, data); continue; }
+        const m = JSON.parse(new TextDecoder().decode(data));
+        if (m.end) reason = m.end;
+        if (m.codec) {
+          if (!MediaSource.isTypeSupported('video/mp4; codecs="' + m.codec + '"')) throw new Error('This browser cannot play the phone\'s video (' + m.codec + ').');
+          player.info(m); size = { w: m.w, h: m.h };
+          started = true; liveFails = 0; show('video'); note(''); status('Live', 'good');
+        }
+        if (m.on === false) { status('Screen is off', 'warn'); note('The phone\'s screen is off.', 'Wake', () => key('wake')); }
+        else if (m.on === true && started) { status('Live', 'good'); note(''); }
+      }
+      if (Date.now() - lastUse > PAUSE_AFTER) { stopLive(); return pause(); }
+    }
+    throw new Error(reason);
+  } catch (e) {
+    if (me !== live) return;
+    stopLive();
+    // lost while it ran: try again; twice in a row without a picture: go on with single pictures
+    if (++liveFails < 2) { status('Reconnecting', 'warn'); clearTimeout(timer); timer = setTimeout(go, 1500); return; }
+    $('msg').textContent = 'No live video, showing pictures instead: ' + (e instanceof TypeError ? 'the proxy is not answering.' : e.message);
+    setMode('pictures');
+  }
+}
+function setMode(m) {
+  mode = m; clearTimeout(timer); stopLive(); size = null;
+  $('mode').textContent = m === 'live' ? 'Use pictures' : 'Use live video';
+  $('mode').title = m === 'live' ? 'Single pictures instead of video' : 'Video from the phone\'s own encoder';
+  $('mode').hidden = !canLive;
+  go();
+}
+function go() { if (mode === 'live') startLive(); else frame(); }
+$('mode').addEventListener('click', () => { lastUse = Date.now(); paused = false; liveFails = 0; $('msg').textContent = ''; note('Connecting to the phone…'); setMode(mode === 'live' ? 'pictures' : 'live'); });
+// a still screen sends nothing, so the pause can't wait for the next frame
+setInterval(() => { if (live && Date.now() - lastUse > PAUSE_AFTER) { stopLive(); pause(); } }, 5000);
+
+// ---- single pictures ----
 async function frame() {
   clearTimeout(timer);
-  if (running || paused || document.hidden) return;
+  if (running || paused || document.hidden || mode !== 'pictures') return;
   running = true; soon = false;
   const from = Date.now();
   try {
@@ -88,13 +202,15 @@ async function frame() {
     const next = URL.createObjectURL(await r.blob()), old = url;
     const img = new Image(); img.src = next; await img.decode();
     size = { w: img.naturalWidth, h: img.naturalHeight };
-    $('view').src = url = next; $('view').hidden = false;
+    if (mode !== 'pictures') { running = false; return URL.revokeObjectURL(next); }
+    $('view').src = url = next; show('view');
     if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
     fails = 0;
     const off = r.headers.get('X-Screen-On') === '0';
     status(off ? 'Screen is off' : 'Picture every ' + ((Date.now() - from + GAP) / 1000).toFixed(1) + ' s', off ? 'warn' : 'good');
     if (off) note('The phone\'s screen is off.', 'Wake', () => key('wake')); else note('');
   } catch (e) {
+    if (mode !== 'pictures') { running = false; return; }
     fails++;
     const text = e instanceof TypeError ? 'The proxy is not answering.' : e.message;
     status('No picture', 'bad');
@@ -110,8 +226,8 @@ function pause() {
   status('Paused', 'warn');
   note('Paused, because nothing was touched for 3 minutes. The phone mines at full speed again.', 'Continue', resume);
 }
-function resume() { paused = false; lastUse = Date.now(); note(''); frame(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !paused) frame(); });
+function resume() { paused = false; lastUse = Date.now(); note(''); go(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopLive(); else if (!paused) go(); });
 
 async function send(body) {
   if (paused) return resume();
@@ -124,7 +240,7 @@ async function send(body) {
   } catch (e) { r = { ok: false, error: 'The proxy is not answering.' }; }
   if (!r.ok) $('msg').textContent = 'Not sent: ' + r.error;
   // show the result at once instead of after the usual rest
-  soon = true; frame();
+  if (mode === 'pictures') { soon = true; frame(); }
   return r.ok;
 }
 const key = (k) => send({ type: 'key', key: k });
@@ -137,43 +253,62 @@ $('textForm').addEventListener('submit', async (e) => {
 
 // touches: where on the phone's screen, given that the picture is fitted into the view
 function at(e) {
-  const r = $('view').getBoundingClientRect(), k = Math.min(r.width / size.w, r.height / size.h);
+  const r = $('main').getBoundingClientRect(), k = Math.min(r.width / size.w, r.height / size.h);
   const x = (e.clientX - r.left - (r.width - size.w * k) / 2) / k, y = (e.clientY - r.top - (r.height - size.h * k) / 2) / k;
   return { x, y, inside: x >= 0 && y >= 0 && x < size.w && y < size.h };
 }
 const clamp = (v, max) => Math.round(Math.min(Math.max(v, 0), max - 1));
+// live: every movement goes to the phone as it happens, in order. While one message is on its way the next
+// movements collect, and only the newest of them counts
+let waiting = [], sending = false;
+async function touch(a, p) {
+  const t = { a, x: Math.min(Math.max(p.x / size.w, 0), 1), y: Math.min(Math.max(p.y / size.h, 0), 1) };
+  if (a === 'move' && waiting.length && waiting[waiting.length - 1].a === 'move') waiting.pop();
+  waiting.push(t);
+  if (sending) return;
+  sending = true;
+  while (waiting.length) { const list = waiting; waiting = []; await send({ type: 'touch', touches: list }); }
+  sending = false;
+}
 let down = null;
 function mark(e) {
   const r = $('main').getBoundingClientRect(), m = document.createElement('div');
   m.className = 'touch'; m.style.left = e.clientX - r.left + 'px'; m.style.top = e.clientY - r.top + 'px';
   $('main').appendChild(m); return m;
 }
-$('view').addEventListener('pointerdown', (e) => {
-  if (!size || down || e.button) return;
-  const p = at(e); if (!p.inside) return;
-  e.preventDefault();
-  try { $('view').setPointerCapture(e.pointerId); } catch (x) {}
-  down = { id: e.pointerId, p, t: Date.now(), cx: e.clientX, cy: e.clientY, far: false, mark: mark(e) };
-});
-$('view').addEventListener('pointermove', (e) => {
-  if (!down || e.pointerId !== down.id) return;
-  if (Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 10) down.far = true;
-  const r = $('main').getBoundingClientRect(); down.mark.style.left = e.clientX - r.left + 'px'; down.mark.style.top = e.clientY - r.top + 'px';
-});
-$('view').addEventListener('pointerup', async (e) => {
-  if (!down || e.pointerId !== down.id) return;
-  const d = down, p = at(e), ms = Date.now() - d.t; down = null;
-  const x = clamp(d.p.x, size.w), y = clamp(d.p.y, size.h);
-  d.mark.classList.add('waiting');
-  if (d.far) await send({ type: 'swipe', x, y, x2: clamp(p.x, size.w), y2: clamp(p.y, size.h), ms: Math.min(Math.max(ms, 100), 3000) });
-  else if (ms > 500) await send({ type: 'swipe', x, y, x2: x, y2: y, ms: Math.min(Math.max(ms, 800), 3000) });
-  else await send({ type: 'tap', x, y });
-  d.mark.remove();
-});
-$('view').addEventListener('pointercancel', () => { if (down) { down.mark.remove(); down = null; } });
-$('view').addEventListener('contextmenu', (e) => e.preventDefault());
+for (const el of [$('view'), $('video')]) {
+  el.addEventListener('pointerdown', (e) => {
+    if (!size || down || e.button) return;
+    const p = at(e); if (!p.inside) return;
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    down = { id: e.pointerId, p, t: Date.now(), cx: e.clientX, cy: e.clientY, far: false, mark: mark(e), live: mode === 'live' };
+    if (down.live) touch('down', p);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    if (Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 10) down.far = true;
+    if (down.live && down.far && size) touch('move', at(e));
+    const r = $('main').getBoundingClientRect(); down.mark.style.left = e.clientX - r.left + 'px'; down.mark.style.top = e.clientY - r.top + 'px';
+  });
+  el.addEventListener('pointerup', async (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const d = down, ms = Date.now() - d.t; down = null;
+    if (!size) return d.mark.remove();
+    const p = d.far ? at(e) : d.p;
+    if (d.live) { d.mark.remove(); return touch('up', p); }
+    const x = clamp(d.p.x, size.w), y = clamp(d.p.y, size.h);
+    d.mark.classList.add('waiting');
+    if (d.far) await send({ type: 'swipe', x, y, x2: clamp(p.x, size.w), y2: clamp(p.y, size.h), ms: Math.min(Math.max(ms, 100), 3000) });
+    else if (ms > 500) await send({ type: 'swipe', x, y, x2: x, y2: y, ms: Math.min(Math.max(ms, 800), 3000) });
+    else await send({ type: 'tap', x, y });
+    d.mark.remove();
+  });
+  el.addEventListener('pointercancel', () => { if (!down) return; if (down.live && size) touch('up', down.p); down.mark.remove(); down = null; });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
-if (device) frame(); else note('No phone given. Open this page with the Screen button on the dashboard.');
+if (device) setMode(mode); else note('No phone given. Open this page with the Screen button on the dashboard.');
 </script>
 </body>
 </html>

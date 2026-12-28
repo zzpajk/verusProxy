@@ -72,7 +72,10 @@
     },
 
     "screen": {
-        "maxPhones": 6
+        "maxPhones": 6,
+        "maxSize": 1280,
+        "fps": 15,
+        "kbps": 2000
     },
 
     "farm": {
