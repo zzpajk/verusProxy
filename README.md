@@ -219,6 +219,18 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 
 **What it shows.** Every minute the proxy checks each known device's ADB port and keeps the ADB connection open. The SSH ports are checked every `adb.sshEveryMin` (10) minutes while ADB is connected, else every minute. Once a day (`adb.inventoryEveryMin`), 5 minutes after a phone has restarted, after *Apply profile*, and when you press *Refresh info*, it reads over ADB: make, brand, model and marketing name, codename, Android version / SDK / security patch, build, SoC, cores, RAM, free storage, kernel, battery, uptime, WiFi address and MAC, serial number, Android ID, **root** (Magisk / KernelSU / APatch / su, its version, and whether the ADB shell may use it), Termux / Termux:Boot / Termux:API / UserLAnd versions, and the running ccminer command line. Phones that are still being set up (no Termux, or no root for Shell) are read every hour. This fills the table's make/model/system columns without the device agent; new columns *Root*, *Access* (ADB · Termux · UserLAnd), *Termux*, *UserLAnd*, *Free storage*, *Info read*, *Notes*, and a *Rooted or not* filter.
 
+**Screen.** *Screen* (in the table and in the device details, for phones with ADB connected) opens the phone's screen in a window of its own, also in a phone's browser. Touch, hold and drag on it; *Back*, *Home*, *Recents*, *Wake* and *Sleep* are below it, and text typed there goes to the phone. It needs no root, installs nothing, and works over plain HTTP.
+- **Live video** comes from [scrcpy](https://github.com/Genymobile/scrcpy)'s server, which encodes the screen with the phone's video chip. The proxy downloads that file once (to `data/scrcpy`, SHA-256 checked) and copies it to `/data/local/tmp` on a phone the first time its screen is opened. Opening the screen switches it on. Letters outside plain English (å, ä, ö) are pasted through the phone's clipboard.
+- **Pictures** are used instead when the video doesn't start or the browser can't play it, and with the *Use pictures* button. The proxy takes a `screencap` about a second after the last one arrived. On a mining Galaxy S8 a picture takes about 3 seconds and 1.3 s of CPU time, and typed text can only be plain English.
+- It runs only while a page watches: a page that is hidden, closed, or not touched for 3 minutes stops it. Who opened which screen is written to the proxy's log.
+
+| `screen` setting | default | |
+|---|---|---|
+| `maxPhones` | `6` | phones that can be watched at the same time |
+| `maxSize` | `1280` | longest side of the video in pixels |
+| `fps` | `15` | most frames per second; a still screen sends none |
+| `kbps` | `2000` | video bit rate |
+
 **Device details.** Click a device's name (or *Details*): all facts, connection state with the reason when something doesn't work, notes (kept on the proxy), and actions: *Refresh info*, *Reconnect ADB*, *Reboot*, *Install ADB key*, *Run command*, *Remove*.
 
 **Finding phones** (*Find phones* under the table):
