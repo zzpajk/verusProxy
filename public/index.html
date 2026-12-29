@@ -3008,7 +3008,7 @@ function renderFindPanel(result) {
   const scan = reg.lastScan;
   help('Looks for phones with ADB on port ' + reg.adb.port + (scan ? ' in ' + scan.ranges.join(', ') : ' on the proxy\'s local network') + '. Known phones that got a new address are updated automatically (matched by Android ID).');
   const bar = document.createElement('div'); bar.className = 'bar';
-  const sb = document.createElement('button'); sb.className = 'btn small'; sb.textContent = state.scanning ? 'Scanning…' : 'Scan network'; sb.disabled = !!state.scanning;
+  const sb = document.createElement('button'); sb.className = 'btn small'; sb.textContent = state.scanning ? 'Scanning, about half a minute…' : 'Scan network'; sb.disabled = !!state.scanning;
   sb.addEventListener('click', async () => {
     state.scanning = true; renderFindPanel();
     const r = await regAction('registry/scan', {});

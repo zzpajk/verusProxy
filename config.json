@@ -68,7 +68,9 @@
         "powerEveryMin": 10,
         "servers": 1,
         "serverPort": 5037,
-        "scan": []
+        "scan": [],
+        "scanTimeoutSec": 3,
+        "scanRetries": 1
     },
 
     "screen": {

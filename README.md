@@ -254,6 +254,8 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 | `powerEveryMin` | `10` | phones without a low-voltage counter: how often the kernel log is searched; `0` = off |
 | `parallel` | `6` | phones worked on at the same time |
 | `scan` | `[]` | ranges for *Scan network*, e.g. `["192.168.1.0/24"]`; empty = the proxy's own networks |
+| `scanTimeoutSec` | `3` | how long a scan waits for each address (0.5-15). A phone whose screen is off can need seconds for its first answer. An empty /24 takes about 25 s |
+| `scanRetries` | `1` | how often addresses that gave no answer are tried again (0-5); `0` = off. Addresses that refused the connection are not tried again |
 
 Device facts are stored with the rest of the stats in `data/stats.json`. ADB gives full control of a phone, so like remote commands it only works with a dashboard login, and actions only from the dashboard page itself; the proxy only connects to devices it already knows or found in a scan of your LAN, never to an address typed into the page.
 
