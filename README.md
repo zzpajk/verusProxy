@@ -235,9 +235,9 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 
 **Finding phones** (*Find phones* under the table):
 - **On USB** — phones plugged into the proxy machine. *Switch to WiFi & add* runs `adb tcpip 5555`, reads the phone's WiFi address, connects and adds it under the name you type. Unplug it afterwards. Phones that still have to accept the USB debugging prompt are listed too.
-- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, name them (use the ccminer worker name so mining data joins up), pick a tag, *Add selected*.
+- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, check the names, pick a tag, *Add selected*. The suggested name is unique and the same as the pool worker name the farm profile gives the phone (`s8-361b02`: short model and the end of the serial number; the Android ID when there is no serial number), so mining data joins up. A name another phone has is refused.
 
-**Phones are recognised by Android ID**, so a phone that gets a new address from DHCP is updated by the next scan, and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
+**Phones are recognised by serial number and Android ID**, so a phone that gets a new address from DHCP is updated by the next scan, and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
 
 **ADB in Remote commands.** The panel's second box picks the way in: *Termux SSH (8022)*, *UserLAnd SSH (2022)* (from `ssh.ports`), *ADB shell* or *ADB root shell*. ADB channels work without SSH (but still need the dashboard login). *ADB root shell* needs root granted to *Shell* (`com.android.shell`) in Magisk/KernelSU; the device details show whether it is.
 
@@ -310,6 +310,17 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 **The managed boot script** `~/.termux/boot/verusproxy-setup` is generated from the profile: wake lock, one instance only (`~/.verusproxy/boot.lock`), Termux services and sshd, then as root: ADB on, ADB over WiFi on `adbWifiPort` (restarts adbd), battery spoof, cpuset. With `minerEnv: "termux"` it keeps ccminer running in screen `ccminer` (never a second one, also not next to a UserLAnd miner), restarting it after 10 s / 30 s / 120 s when it keeps dying; it re-applies the cpuset when Android resets it and starts the agent. With `minerEnv: "userland"` it runs `~/kluster/update-UserLAnd.sh` once at boot, as `start-kluster.sh` did. Log: `~/.verusproxy/boot.log`. It replaces `start-kluster.sh` (ADB, battery spoof, UserLAnd start) and `start-sshd`; other boot scripts (e.g. `verus-runner.sh`) and the kluster cron jobs are left alone.
 
 **Apply profile** (device details, or `POST /api/farm/apply {"worker": "...", "dryRun": true|false}`) re-checks the phone and fixes only the drifted items: the boot script and file moves over SSH as the Termux user, root items over the ADB root shell (or Termux's `su` over SSH when ADB has no root), the ADB port last. Installing apps, a wrong miner environment, a miner running twice and miner builds are listed for you instead. `dryRun` (the default) only lists the commands; the dashboard shows them and asks before running. The boot script is not written while the miner runs somewhere else than `minerEnv` says. Command line, runs nothing: `node deploy/farm-check.js --plan [--set minerEnv=userland] <device>`.
+
+**Set up a tag** (*Farm setup* line above the table): sets up all phones with one tag, also ones that are *Not set up*. It checks them first and lists what it would do; after you confirm, it applies the profile to several phones at a time and repeats it per phone until the phone is in sync, only things for you are left, the same step fails twice with nothing else moving, or 6 rounds are over (a new phone needs about three: Termux unpacks itself, openssh is installed, then the rest runs over SSH). One phone failing does not stop the others. *Stop* lets each phone finish the step it is at. The proxy does the work, so the page can be closed; restarting the proxy ends the batch. It does not install Termux: that has to be on the phone. SSH must accept the proxy's key (or `ssh.password`) as soon as openssh is installed.
+
+| `farm` setting | default | |
+|---|---|---|
+| `setupParallel` | `4` | phones set up at the same time |
+| `setupPhoneMin` | `45` | minutes before a phone is given up on and its place goes to the next one |
+
+API: `POST /api/farm/batch/plan {"tag": "..."}`, `GET /api/farm/batch`, `POST /api/farm/batch/start {"id": "..."}`, `POST /api/farm/batch/stop {"id": "..."}`.
+
+Tests (no phones, no network): `npm test`.
 
 Dry run without the proxy (read-only, saves nothing): `node deploy/farm-check.js s8tx 192.168.1.21` (`--json` for the raw result). Check one device now from the dashboard: *Check setup* in its details, or `POST /api/farm/check {"workers": [...]}`.
 

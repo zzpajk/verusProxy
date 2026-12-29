@@ -276,6 +276,12 @@ td.name .wname { color: var(--muted); font-size: 11.5px; margin-left: 6px; font-
 .keys-dlg::backdrop { background: rgba(0,0,0,0.35); }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
 .keys-dlg h3 { margin-top: 0; }
+.batch-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; font-size: 13px; }
+.batch-list { max-height: 55vh; overflow: auto; margin: 10px 0; border-top: 1px solid var(--grid); }
+.batch-row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 2px 12px; padding: 7px 2px; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.batch-row .what { color: var(--ink-2); overflow-wrap: anywhere; }
+.batch-note { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+@media (max-width: 520px) { .batch-row { grid-template-columns: minmax(0, 1fr); } }
 .dr-key { width: 100%; box-sizing: border-box; font-size: 11.5px; min-height: 0; height: 64px; word-break: break-all; }
 td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 29; display: none; }
@@ -1911,7 +1917,7 @@ function renderSetupStrip() {
   strip.hidden = total === 0;
   if (!total) return;
   const keysWaiting = ws.filter(w => w.farm && w.farm.deployKey).length;
-  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting;
+  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting + JSON.stringify(state.stats.setupBatch || null);
   if (strip.dataset.sig === sig) return;
   strip.dataset.sig = sig; strip.textContent = '';
   const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Farm setup'; strip.appendChild(l);
@@ -1933,7 +1939,82 @@ function renderSetupStrip() {
     kb.title = 'Benchmark runners waiting for GitHub to accept their deploy key: see and copy the keys';
     kb.addEventListener('click', showDeployKeys); strip.appendChild(kb);
   }
+  const jb = state.stats.setupBatch, going = jb && (jb.state === 'planning' || jb.state === 'running');
+  const bb = document.createElement('button'); bb.className = 'btn small'; bb.id = 'batchBtn';
+  bb.textContent = going ? 'Setting up "' + jb.tag + '": ' + batchDone(jb) + ' of ' + jb.total + '…' : 'Set up a tag…';
+  bb.title = 'Set up all phones with one tag, also new ones, several at a time';
+  bb.disabled = !(state.stats.registry && state.stats.registry.adb && state.stats.registry.adb.enabled);
+  bb.addEventListener('click', openBatch);
+  strip.appendChild(bb);
   strip.appendChild(ap);
+}
+// ---------- set up all phones with a tag (lib/farm_batch.js does the work; this shows it) ----------
+const BATCH = { waiting: ['--muted', 'waiting'], checking: ['--s1', 'checking'], planned: ['--s1', 'to set up'], running: ['--s1', 'working'], ready: ['--good', 'ready'], manual: ['--warning', 'needs you'], failed: ['--critical', 'failed'], stopped: ['--muted', 'stopped'], skipped: ['--serious', 'skipped'] };
+function batchDone(j) { return j.total - ['waiting', 'checking', 'planned', 'running'].reduce((n, k) => n + ((j.counts || {})[k] || 0), 0); }
+function openBatch() {
+  if (document.querySelector('.batch-dlg')) return;
+  const dlg = document.createElement('dialog'); dlg.className = 'keys-dlg batch-dlg';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const btn = (text, fn) => { const b = el('button', 'btn small', text); b.addEventListener('click', fn); return b; };
+  let job = null, msg = '', timer = null, sending = false, fresh = false;
+  const body = el('div'), title = el('h3', '', 'Set up all phones with this tag'); title.id = 'batchTitle'; dlg.setAttribute('aria-labelledby', 'batchTitle');
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Tag');
+  for (const n of tagNames()) { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }
+  if ($('fTag').value) sel.value = $('fTag').value;
+  const post = async (action, b) => {
+    sending = true; msg = ''; draw();
+    const r = await regAction('farm/batch/' + action, b);
+    sending = false; if (!r.ok) msg = r.error || 'failed';
+    if (r.ok && action === 'plan') fresh = false;
+    await load(true);
+  };
+  const draw = () => {
+    const y = (body.querySelector('.batch-list') || {}).scrollTop || 0;
+    body.textContent = '';
+    const going = job && (job.state === 'planning' || job.state === 'running');
+    const top = el('div', 'batch-top');
+    if (!job || fresh) {
+      if (!sel.options.length) { body.appendChild(el('div', 'batch-note', 'There are no tags yet. Give the phones a tag first: "Find phones" can do that while adding them.')); }
+      else {
+        const go = btn('Check these phones', () => post('plan', { tag: sel.value })); go.disabled = sending;
+        top.append(sel, go);
+        body.append(el('div', 'batch-note', 'First every phone with the tag is checked and you see what would be done. Nothing changes on the phones until you confirm.'), top);
+      }
+    } else {
+      const c = job.counts || {}, n = c.planned || 0;
+      const head = { planning: 'Checking the phones with tag "' + job.tag + '"', planned: n ? n + ' of ' + job.total + ' phones with tag "' + job.tag + '" to set up, ' + job.parallel + ' at a time' : 'Nothing to set up for tag "' + job.tag + '"', running: 'Setting up "' + job.tag + '": ' + batchDone(job) + ' of ' + job.total + ' finished', done: 'Finished: tag "' + job.tag + '"', stopped: 'Stopped: tag "' + job.tag + '"' }[job.state];
+      top.appendChild(el('strong', '', head));
+      if (going) { const b = btn(job.stopping ? 'Stopping…' : 'Stop', () => post('stop', { id: job.id })); b.disabled = job.stopping || sending; top.appendChild(b); }
+      if (job.state === 'planned' && n) { const b = btn('Set up ' + n + ' phone' + (n === 1 ? '' : 's'), () => post('start', { id: job.id })); b.disabled = sending; top.appendChild(b); }
+      if (!going) top.appendChild(btn('New check…', () => { fresh = true; draw(); }));
+      body.appendChild(top);
+      if (job.state === 'planned' && n) body.appendChild(el('div', 'batch-note', 'Each phone is repeated until it is ready, at most ' + job.rounds + ' rounds and ' + job.phoneMin + ' minutes. Later rounds can add steps that a new phone cannot show yet, like the miner. Termux is never reinstalled.'));
+      if (job.stopping && going) body.appendChild(el('div', 'batch-note', 'Phones finish the step they are at, then stop.'));
+      const list = el('div', 'batch-list');
+      for (const p of job.phones) {
+        const row = el('div', 'batch-row'), left = el('div'), b = BATCH[p.state] || ['--muted', p.state];
+        left.append(el('strong', '', p.name), document.createElement('br'), dot(b[0], b[1] + (p.state === 'running' && p.round ? ', round ' + p.round : ''), 'status'));
+        const what = el('div', 'what', p.result || p.step || (p.state === 'planned' ? p.plan.join(' · ') : ''));
+        if (!p.result && p.manual.length) what.appendChild(el('div', 'batch-note', 'By hand: ' + p.manual.join(' · ')));
+        row.append(left, what); list.appendChild(row);
+      }
+      body.appendChild(list); list.scrollTop = y;
+    }
+    if (msg) body.appendChild(el('div', 'dr-msg bad', msg));
+  };
+  const load = async (all) => {
+    clearTimeout(timer);
+    const form = !job || fresh;
+    if (!dlg.open) return;
+    try { const r = await getJSON('api/farm/batch'); job = r.job; } catch (e) { msg = 'Proxy unreachable'; }
+    if (all === true || !form || (job && !fresh)) draw();      // (not under someone who is picking a tag)
+    if (dlg.open) timer = setTimeout(load, job && (job.state === 'planning' || job.state === 'running') ? 2000 : 10000);
+  };
+  dlg.append(title, body, btn('Close', () => dlg.close()));
+  dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); loadStats(true); });
+  document.body.appendChild(dlg); dlg.showModal();
+  if (state.demo) { body.appendChild(el('div', 'batch-note', 'Not part of the demo.')); return; }
+  draw(); load();
 }
 async function applyToDrifted() {
   const names = (state.stats ? state.stats.workers : []).filter(w => setupState(w) === 'drifted').map(w => w.name);
@@ -2908,7 +2989,7 @@ function renderFindPanel(result) {
     if (u.registered) right.textContent = 'Added as ' + u.registered;
     else if (u.state === 'unauthorized') { right.className = 'dim'; right.textContent = 'Accept "Allow USB debugging" on the phone'; right.style.fontSize = '12px'; right.style.color = css('--ink-2'); }
     else if (u.state === 'device') {
-      const inp = document.createElement('input'); inp.type = 'text'; inp.value = slug(u.model) || 'phone'; inp.setAttribute('aria-label', 'Name for ' + (u.model || u.serial));
+      const inp = document.createElement('input'); inp.type = 'text'; inp.value = u.suggestedName || slug(u.model) || 'phone'; inp.setAttribute('aria-label', 'Name for ' + (u.model || u.serial));
       const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Switch to WiFi & add';
       b.addEventListener('click', async () => {
         b.disabled = true; b.textContent = 'Switching…';

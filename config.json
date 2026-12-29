@@ -80,6 +80,8 @@
 
     "farm": {
         "checkEveryMin": 60,
+        "setupParallel": 4,
+        "setupPhoneMin": 45,
         "defaults": {
             "termuxVersion": "",
             "termuxApk": "github",
