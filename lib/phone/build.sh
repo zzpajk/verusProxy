@@ -21,17 +21,24 @@ istermux=0; case "${PREFIX:-}" in */com.termux/*) istermux=1;; esac
 SUDO=""; [ "$(id -u)" != 0 ] && command -v sudo >/dev/null 2>&1 && SUDO=sudo
 status running source "Getting the source"
 # tools the build and the miner's start script need: git, curl, screen (and bash for build-verus.sh)
+# (a tool that is there but no longer starts, e.g. git after a partial upgrade left openssl behind:
+# "CANNOT LINK EXECUTABLE git: library libcrypto.so.4 not found", counts as missing)
 need=""
 for t in git curl screen bash; do command -v "$t" >/dev/null 2>&1 || need="$need $t"; done
-if [ -n "$need" ]; then
-  status running source "Installing$need"
+broken=0
+for t in git curl; do command -v "$t" >/dev/null 2>&1 && ! "$t" --version >/dev/null 2>&1 && broken=1 && echo "$t does not start: $("$t" --version 2>&1 | head -n 1)" >> "$LOG"; done
+if [ -n "$need" ] || [ "$broken" = 1 ]; then
+  status running source "Installing$need${need:+ }$([ "$broken" = 1 ] && echo '(upgrading Termux packages)')"
   echo "installing:$need" >> "$LOG"
   if [ "$istermux" = 1 ]; then
-    pkg install -y $need >> "$LOG" 2>&1 || { pkg update -y >> "$LOG" 2>&1; pkg install -y $need >> "$LOG" 2>&1; }
+    # never a partial upgrade: upgrade everything first, so new tools match the libraries they need
+    export DEBIAN_FRONTEND=noninteractive
+    { pkg upgrade -y -o Dpkg::Options::=--force-confold && { [ -z "$need" ] || pkg install -y $need; }; } >> "$LOG" 2>&1
   else
     { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $need || { $SUDO apt-get update && $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $need; }; } >> "$LOG" 2>&1
   fi
   miss=""; for t in $need; do command -v "$t" >/dev/null 2>&1 || miss="$miss $t"; done
+  git --version >/dev/null 2>&1 || miss="$miss git(does not start)"
   [ -z "$miss" ] || { status failed source "Could not install$miss (see ~/.verusproxy/build.log)"; exit 1; }
 fi
 command -v git >/dev/null 2>&1 || { status failed source "git is not installed and could not be installed"; exit 1; }

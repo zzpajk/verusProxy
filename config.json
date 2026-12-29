@@ -39,7 +39,8 @@
             { "name": "ccminer running?", "command": "pgrep -af ccminer || echo 'ccminer is NOT running'" },
             { "name": "Battery", "command": "termux-battery-status 2>/dev/null || cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo 'no battery info'" },
             { "name": "Disk & memory", "command": "df -h $HOME | tail -n 1; free -m 2>/dev/null | head -n 2" },
-            { "name": "Stop ccminer", "command": "pkill -f ccminer && echo stopped || echo 'was not running'" }
+            { "name": "Stop ccminer", "command": "pkill -f ccminer && echo stopped || echo 'was not running'" },
+            { "name": "GitHub deploy key", "command": "cat ~/.ssh/verus_jobs_key.pub 2>/dev/null || echo 'no deploy key yet (Apply profile makes one)'" }
         ]
     },
 
@@ -50,7 +51,7 @@
         "match": "ccminer",
         "sshPort": 0,
         "buildTimeoutMin": 120,
-        "checkEveryMin": 60,
+        "checkEveryMin": 1440,
         "archs": ["aarch64", "arm"]
     },
 
@@ -59,9 +60,72 @@
         "bin": "adb",
         "port": 5555,
         "timeoutSec": 20,
-        "inventoryEveryMin": 10,
+        "liveEveryMin": 1,
+        "inventoryEveryMin": 1440,
+        "sshEveryMin": 10,
         "parallel": 6,
+        "tempEveryMin": 3,
+        "powerEveryMin": 10,
+        "servers": 1,
+        "serverPort": 5037,
         "scan": []
+    },
+
+    "screen": {
+        "maxPhones": 6,
+        "maxSize": 1280,
+        "fps": 15,
+        "kbps": 2000
+    },
+
+    "farm": {
+        "checkEveryMin": 60,
+        "defaults": {
+            "termuxVersion": "",
+            "termuxApk": "github",
+            "bootApk": "github",
+            "bootScript": "verusproxy-setup",
+            "batteryOptimisationOff": true,
+            "magiskAutoGrant": true,
+            "cpuset": "0-7",
+            "batterySpoof": true,
+            "adbWifiPort": 5555,
+            "minerBuild": "",
+            "minerEnv": "termux",
+            "minerArgs": "-c ~/ccminer/verus.conf -b --api-remote",
+            "agent": true,
+            "retireBootScripts": ["start-kluster.sh", "start-sshd"],
+            "cronWatchdog": true,
+            "klusterOff": true,
+            "userlandOff": true,
+            "keepForeground": true,
+            "lockScreenOff": true,
+            "screenTimeoutMin": 60,
+            "statusLed": true,
+            "expectedMHs": 0,
+            "ledOkPct": 90,
+            "ledSlowPct": 70,
+            "ledColorOk": "0000FF",
+            "ledColorBad": "FF3000",
+            "ledColorFind": "cycle",
+            "findMeMin": 10,
+            "findTorch": true,
+            "findVibrate": true,
+            "findSound": false,
+            "termuxSource": "github",
+            "workerName": "{model}-{serial}",
+            "runner": true,
+            "runnerRepo": "git@github.com:zzpajk/verus-phone-jobs.git",
+            "adbKeys": [],
+            "sshKeys": [],
+            "magiskAutoboot": "auto",
+            "magiskAutobootVersion": "v2.0.0",
+            "wallet": ""
+        },
+        "proxyUrl": "",
+        "groups": {},
+        "tags": {},
+        "devices": {}
     },
 
     "dashboard": {

@@ -88,23 +88,25 @@ The proxy now has a built-in web dashboard for all devices mining through it.
 
 Open `http://<proxy-ip>:8080/` (port set by `dashboard.port`).
 
-- **Hashrate chart** – fleet total, the total of whatever the filters select, and up to 6 individual devices (tick them in the table, or press *Plot filtered devices*). Ranges 1h / 6h / 24h / 7d / 30d. Toggle between **device-reported** (ccminer's own number) and **pool-side** (calculated from accepted shares × share difficulty — what the pool actually credits).
-- **Device table** – drag column headers (or use the arrows under *Columns*) to reorder, sort by any column, search, filter by status / make / system / temperature, choose columns. Shows make, model, SoC, Android/OS version, kernel, cores, CPU MHz, CPU temp, battery temp/level, reported & pool-side hashrate, hashrate per core, shares, reject %, miner version, IP, uptime, last share.
+- **Hashrate chart** – fleet total, the total of whatever the filters select, and any number of individual devices (tick them in the table, or press *Plot filtered devices*). Ranges 1h / 6h / 24h / 7d / 30d. Toggle between **device-reported** (ccminer's own number) and **pool-side** (calculated from accepted shares × share difficulty — what the pool actually credits).
+- **Device table** – drag column headers (or use the arrows under *Columns*) to reorder, sort by any column, search, filter by status / make / system / temperature, choose columns. Shows make, model, SoC, Android/OS version, kernel, cores, CPU MHz, CPU temp, battery temp/level, reported & pool-side hashrate, hashrate per core, shares, reject %, miner version, IP, uptime, last share. Values that belong together share a column (temperature with heat limit, USB charger with battery contacts, reported with pool-side hashrate, …): click either label in the header to sort by it. Under *Columns* each value can also be shown on its own.
 - Offline devices stay in the table so you notice dead phones (auto-removed after 14 days, or press *Forget*).
 - History is kept for 24h at 1-minute resolution and 30 days at 15-minute resolution, saved to `data/stats.json` so it survives restarts.
 - **Device registry** – with ADB on, every phone's make, model, Android version, root, apps and ways in (ADB, Termux SSH, UserLAnd SSH) are read and kept up to date; click a device's name (or *Details*) for everything about it plus actions. See [Device registry (ADB)](#device-registry-adb).
 
-## Device groups
+## Device tags
 
-Put devices in groups (a shelf, a room, a batch of phones…) to filter and chart them together. Each device is in at most one group, so group totals never double count. Groups are stored on the proxy in `data/groups.json`, so they survive restarts and are the same in every browser.
+Tag devices (a shelf, a room, how they are powered, a batch of phones…) to filter and chart them together. A device can have several tags (up to 20), so the totals of different tags can overlap. Tags are stored on the proxy in `data/tags.json`, so they survive restarts and are the same in every browser.
 
-- **One device:** pick a group in its *Group* column, or *New group…*.
-- **Many at once:** filter the table (e.g. make = Samsung), open **Groups** at the bottom of the table and *Move the N devices shown to* a group.
-- **Groups menu:** each group's devices online and total hashrate; tick a group to plot its total; *Show* filters the table to it; *Rename* (renaming onto an existing name merges the two); *Delete* (the devices stay, just without a group).
-- **Chart:** *Plot groups* draws one line per group (up to 6). A group line adds up its *current* members' history, so moving a device into a group also moves its past into that line.
-- The group filter also has *No group*, to find devices you haven't sorted yet.
+- **One device:** press **+** in its *Tags* column or details and tick tags, or type a new one. Click a tag to show only the devices that have it.
+- **Many at once:** filter the table (e.g. make = Samsung), open **Manage → Tags** under the table and press *Add tag* or *Remove tag* for the devices shown.
+- **Tags menu:** each tag's devices online and total hashrate; tick a tag to plot its total; *Show* filters the table to it; *Rename* (renaming onto an existing tag merges the two); *Delete* (the devices stay, just without the tag).
+- **Chart:** *Plot tags* draws one line per tag. A line adds up the history of the devices that have the tag *now*, so tagging a device also moves its past into that line.
+- The tag filter also has *No tags*, to find devices you haven't sorted yet.
 
-Devices are matched by worker name, so keep names unique and stable. Anyone who can open the dashboard can edit groups; set `dashboard.auth` if that should be restricted.
+Earlier versions had groups, one per device. The first start turns each group into a tag; `data/groups.json` stays as it was, for going back to an older version.
+
+Devices are matched by worker name, so keep names unique and stable. Anyone who can open the dashboard can edit tags; set `dashboard.auth` if that should be restricted.
 
 ## Adding devices by hand
 
@@ -116,7 +118,7 @@ phone22 192.168.1.62
 192.168.1.70
 ```
 
-Optionally put them straight into a group. Use the device's ccminer worker name as the name, so the row joins up with the mining data once it starts mining through the proxy. Only local network addresses are accepted (10.x, 172.16–31.x, 192.168.x, 100.64–127.x).
+Optionally give them a tag right away. Use the device's ccminer worker name as the name, so the row joins up with the mining data once it starts mining through the proxy. Only local network addresses are accepted (10.x, 172.16–31.x, 192.168.x, 100.64–127.x).
 
 An added device shows as:
 - **Not mining**: it answers on ADB or one of its SSH ports, but it isn't mining through the proxy;
@@ -204,15 +206,36 @@ The proxy can also keep a registry of your phones: what each one is, whether it'
    ```
 4. The first time the proxy connects, each phone asks "Allow USB debugging?" for the proxy's key (tick *Always allow*). Instead of walking to every phone, rooted phones can get the key over Termux SSH: open the device's details and press **Install ADB key** (needs `ssh.enabled`; it appends the key to `/data/misc/adb/adb_keys` with `su` and restarts ADB on port 5555).
 
-**CPU temperature.** ccminer can't report it on phones (it only reads `/sys/class/hwmon`, which phones don't have), and Android doesn't let Termux read the temperature sensors. With ADB on, the proxy reads it every minute over ADB: from Android's thermal service (Android 10+), else the CPU thermal zones (Exynos BIG/MID/LITTLE, Snapdragon cpu-*, MediaTek mtktscpu, …); through `su` if the plain ADB shell can't read them and Shell has root. Hover the CPU °C cell to see where a value came from, or why there is none.
+**CPU temperature.** ccminer can't report it on phones (it only reads `/sys/class/hwmon`, which phones don't have), and Android doesn't let Termux read the temperature sensors. With ADB on, the proxy reads it every minute over ADB from the CPU thermal zones (Exynos BIG/MID/LITTLE, Snapdragon cpu-*, MediaTek mtktscpu, …). On phones where the plain ADB shell can't read those, it asks Android's thermal service (Android 10+), or reads the zones through `su` if Shell has root, every `adb.tempEveryMin` (3) minutes. Hover the CPU °C cell to see where a value came from, or why there is none.
 
-**What it shows.** Every minute the proxy checks each known device's ADB port and SSH ports and keeps the ADB connection open. Every 10 min (`adb.inventoryEveryMin`), and when you press *Refresh info*, it reads over ADB: make, brand, model and marketing name, codename, Android version / SDK / security patch, build, SoC, cores, RAM, free storage, kernel, battery, uptime, WiFi address and MAC, serial number, Android ID, **root** (Magisk / KernelSU / APatch / su, its version, and whether the ADB shell may use it), Termux / Termux:Boot / Termux:API / UserLAnd versions, and the running ccminer command line. This fills the table's make/model/system columns without the device agent; new columns *Root*, *Access* (ADB · Termux · UserLAnd), *Termux*, *UserLAnd*, *Free storage*, *Info read*, *Notes*, and a *Rooted or not* filter.
+**Power and heat.** The same reading, every minute (`adb.liveEveryMin`), shows what keeps a phone from running at full speed. It reads a few dozen small kernel files with the phone's own shell. That starts no program on the phone and needs no root, and costs about 0.03 s of CPU time on a Galaxy S8.
+- **Power warnings:** Samsung's power chip reports `SMPL_WARN` when the supply voltage sags, and the hardware then slows the CPU without Android's CPU MHz showing it. The kernel counts these, so the column is exact: warnings per second over the last hour, or since the phone's last start if that was less than an hour ago. S8s at full speed show 0 to 9 per second, S8s with a weak supply thousands; the dot turns orange from 10 and red from 100. Other models use 0.5 and 5, a first guess, because an S10 can't count more than 10 per second. Check the charger, the cable or the dummy battery, then restart the phone. On phones without the counter, the kernel log is searched every `adb.powerEveryMin` (10, 0 = off) minutes instead (needs root over ADB), and the column shows warnings per hour.
+- **Charger:** the most current the phone takes from its charger. It decides this when it is plugged in or starts. An orange dot means it couldn't tell what kind of charger it is, which points to a bad cable or charger.
+- **Battery contacts:** the current and voltage that come in through the battery contacts instead of the USB port, for phones without a battery that hang on a dummy battery or a board. Such a phone can have enough power although *Charger* shows only 500 mA. Sort by the column to group them. `0 mA` with a voltage means something is connected but gives no power, `none` that there is no voltage either, `battery` that the phone has a battery with its sensor, and a dash that the phone doesn't report it.
+- **Heat limit:** how far the phone holds its cores below their top clock because the chip is hot. Hover for the limit and the average clock of each group of cores.
+- **Battery:** the kernel's own level and temperature. Android's are made up while the setup profile spoofs the battery. `none` means the phone finds no battery sensor.
+
+The *Power warnings* and *Slowed by heat* filters list the phones concerned, and the CPU temperature card counts them.
+
+**What it shows.** Every minute the proxy checks each known device's ADB port and keeps the ADB connection open. The SSH ports are checked every `adb.sshEveryMin` (10) minutes while ADB is connected, else every minute. Once a day (`adb.inventoryEveryMin`), 5 minutes after a phone has restarted, after *Apply profile*, and when you press *Refresh info*, it reads over ADB: make, brand, model and marketing name, codename, Android version / SDK / security patch, build, SoC, cores, RAM, free storage, kernel, battery, uptime, WiFi address and MAC, serial number, Android ID, **root** (Magisk / KernelSU / APatch / su, its version, and whether the ADB shell may use it), Termux / Termux:Boot / Termux:API / UserLAnd versions, and the running ccminer command line. Phones that are still being set up (no Termux, or no root for Shell) are read every hour. This fills the table's make/model/system columns without the device agent; new columns *Root*, *Access* (ADB · Termux · UserLAnd), *Termux*, *UserLAnd*, *Free storage*, *Info read*, *Notes*, and a *Rooted or not* filter.
+
+**Screen.** *Screen* (in the table and in the device details, for phones with ADB connected) opens the phone's screen in a window of its own, also in a phone's browser. Touch, hold and drag on it; *Back*, *Home*, *Recents*, *Wake* and *Sleep* are below it, and text typed there goes to the phone. It needs no root, installs nothing, and works over plain HTTP.
+- **Live video** comes from [scrcpy](https://github.com/Genymobile/scrcpy)'s server, which encodes the screen with the phone's video chip. The proxy downloads that file once (to `data/scrcpy`, SHA-256 checked) and copies it to `/data/local/tmp` on a phone the first time its screen is opened. Opening the screen switches it on. Letters outside plain English (å, ä, ö) are pasted through the phone's clipboard.
+- **Pictures** are used instead when the video doesn't start or the browser can't play it, and with the *Use pictures* button. The proxy takes a `screencap` about a second after the last one arrived. On a mining Galaxy S8 a picture takes about 3 seconds and 1.3 s of CPU time, and typed text can only be plain English.
+- It runs only while a page watches: a page that is hidden, closed, or not touched for 3 minutes stops it. Who opened which screen is written to the proxy's log.
+
+| `screen` setting | default | |
+|---|---|---|
+| `maxPhones` | `6` | phones that can be watched at the same time |
+| `maxSize` | `1280` | longest side of the video in pixels |
+| `fps` | `15` | most frames per second; a still screen sends none |
+| `kbps` | `2000` | video bit rate |
 
 **Device details.** Click a device's name (or *Details*): all facts, connection state with the reason when something doesn't work, notes (kept on the proxy), and actions: *Refresh info*, *Reconnect ADB*, *Reboot*, *Install ADB key*, *Run command*, *Remove*.
 
 **Finding phones** (*Find phones* under the table):
 - **On USB** — phones plugged into the proxy machine. *Switch to WiFi & add* runs `adb tcpip 5555`, reads the phone's WiFi address, connects and adds it under the name you type. Unplug it afterwards. Phones that still have to accept the USB debugging prompt are listed too.
-- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, name them (use the ccminer worker name so mining data joins up), pick a group, *Add selected*.
+- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, name them (use the ccminer worker name so mining data joins up), pick a tag, *Add selected*.
 
 **Phones are recognised by Android ID**, so a phone that gets a new address from DHCP is updated by the next scan, and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
 
@@ -224,17 +247,77 @@ The proxy can also keep a registry of your phones: what each one is, whether it'
 | `bin` | `"adb"` | path of the adb tool if it's not on `PATH` |
 | `port` | `5555` | ADB port on the phones |
 | `timeoutSec` | `20` | for single adb calls (commands use `ssh.timeoutSec`) |
-| `inventoryEveryMin` | `10` | how often device info is re-read |
+| `liveEveryMin` | `1` | how often temperature, power warnings, charger, heat limit, battery and uptime are read; `0` = off, then only temperature and power warnings are read, the older way |
+| `inventoryEveryMin` | `1440` | how often device info is re-read, if the phone doesn't restart |
+| `sshEveryMin` | `10` | how often the SSH ports are checked while ADB is connected |
+| `tempEveryMin` | `3` | phones where the reading above finds no CPU sensor: how often the temperature is read |
+| `powerEveryMin` | `10` | phones without a low-voltage counter: how often the kernel log is searched; `0` = off |
 | `parallel` | `6` | phones worked on at the same time |
 | `scan` | `[]` | ranges for *Scan network*, e.g. `["192.168.1.0/24"]`; empty = the proxy's own networks |
 
 Device facts are stored with the rest of the stats in `data/stats.json`. ADB gives full control of a phone, so like remote commands it only works with a dashboard login, and actions only from the dashboard page itself; the proxy only connects to devices it already knows or found in a scan of your LAN, never to an address typed into the page.
 
+# Many phones (hundreds)
+
+- **History** is kept in `data/history/` (one small line per minute appended to a file per day; 24 h of minutes and 30 days of 15-minute points), not in `stats.json`. At 400 phones: ~28 MB in memory and ~33 MB on disk, one ~8 KB append a minute, instead of a 52 MB `stats.json` rewritten every 5 minutes. The first start moves the old history out of `stats.json` (a copy is kept as `stats.json.before-history`).
+- **ADB:** one `adb devices` per minute tells which phones are still connected; only the others get `adb connect`. The reading every minute takes about 0.15 s per phone, so 400 phones keep the 6 slots of `adb.parallel` busy for about 10 s of every minute. Device info takes longer, so at most 12 phones a minute are read again, also when all of them restart after a power cut. Raise `adb.parallel` (6) to 16-24 for hundreds of phones. `adb.servers` (1) spreads the phones over several adb servers on ports `adb.serverPort` (5037) and up; each phone always uses the same one.
+
+# Farm setup profile
+
+**Lock screen**: no phone should have one, not even swipe, because Android turns the screen off again 10 seconds after a wake-up while it shows. The setup check reads `locksettings get-disabled`; Apply runs `locksettings set-disabled true`. A PIN, pattern or password has to be removed on the phone first: the step then fails and says so. Profile `lockScreenOff: false` leaves the lock screen alone (default: off on every phone).
+
+**Magisk autoboot** ([anasfanani/magisk-autoboot](https://github.com/anasfanani/magisk-autoboot/releases)): the phone switches itself on when power returns. The **-simple** build works on the Galaxy S8 and S8+ (SM-G950, SM-G955); every other model needs the standard build. Profile `magiskAutoboot`: `"auto"` (by model, default), `"simple"`, `"standard"` or `"none"`; `magiskAutobootVersion` (`v2.0.0`). The setup check reads `/data/adb/modules/*autoboot*` (version, which build, enabled). Apply / Set up phone install the right zip (downloaded once to `data/modules`, SHA-256 checked) with `magisk --install-module`; it becomes active at the next reboot, which the farm never does by itself.
+
+**Termux packages** (Termux miners, always on): the setup check starts `git`, `ssh` and `curl` from Termux as root and flags any that no longer start. That happens after a partial `pkg install` upgrades one package past the libraries the phone has (for example `CANNOT LINK EXECUTABLE "git": library "libcrypto.so.4" not found`), which stops the benchmark runner from pulling and pushing. Apply fixes it with a full package upgrade (`apt-get full-upgrade`, keeping config files), run as the Termux user over ADB root (SSH when there is no ADB root). Mining keeps running. Set up phone and miner builds also upgrade all packages before installing any, so this does not happen again.
+
+**Keys (phones run headless and cannot approve a key on the screen).** Every phone on the farm accepts the ADB and SSH keys in the box's list, kept in sync by the setup check and Apply:
+- `farm.defaults.adbKeys` / `farm.defaults.sshKeys` in `config.local.json` (a list of lines, or one string with a key per line; tag and device entries add to them), and/or the files `data/keys/adb_keys.txt` and `data/keys/authorized_keys.txt` (one key per line, `#` comments).
+- The box's own keys (`~/.android/adbkey.pub`, `~/.ssh/id_ed25519.pub`) are always included.
+- On the phone: `/data/misc/adb/adb_keys` (only keys the box added are replaced; keys accepted on the phone stay) and a `# BEGIN/END verusproxy keys` block in Termux's `~/.ssh/authorized_keys`. adbd picks up new keys without a restart.
+- A laptop's ADB key: Windows `%USERPROFILE%\.android\adbkey.pub`, macOS/Linux `~/.android/adbkey.pub` (made the first time `adb` runs there). Its SSH key: `~/.ssh/id_ed25519.pub` (`ssh-keygen -t ed25519` if there is none).
+- After adding a key: *Apply profile* on the phones (or wait for the hourly check to mark them drifted and Apply).
+
+One profile says how every phone should be set up; the proxy checks each phone against it every hour over ADB and shows the result in the **Setup** column (In sync / Drifted / Not set up) and under *Farm setup* in the device details. The check only reads (packages, `~/.termux/boot`, `dumpsys`, properties, Magisk's root list); it changes nothing on the phones. Needs `adb.enabled` and `dashboard.auth`; it runs as root when the ADB shell has root, otherwise some items show "?".
+
+Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devices["<device name>"]`, later ones win key by key. If a device has several tags with settings, they apply in the order they have in the config file; the device details show which ones were used. (`farm.groups`, the name from before tags, still works.) Each merged profile has a short stamp (printed at startup and shown per device); the managed boot script carries it as `# verusproxy-profile: <stamp>`.
+
+```json
+"farm": {
+    "tags": { "slow S8s": { "cpuset": "0-3" } },
+    "devices": { "s20tx": { "batterySpoof": false, "minerBuild": "a1b2c3d" } }
+}
+```
+
+| key | checked as |
+|---|---|
+| `termuxVersion` | Termux version equals this (empty = any version) |
+| `termuxApk`, `bootApk` | where setup installs Termux / Termux:Boot from (not checked) |
+| `bootScript` | `~/.termux/boot/<name>` exists and carries the profile stamp; missing = "Not set up" |
+| `batteryOptimisationOff` | `com.termux` is on the `deviceidle` whitelist |
+| `magiskAutoGrant` | Magisk allows root forever to Termux and to Shell (ADB) |
+| `cpuset` | `/dev/cpuset/foreground/cpus` equals this |
+| `batterySpoof` | `dumpsys battery` is spoofed (updates stopped) or real |
+| `adbWifiPort` | `service.adb.tcp.port` equals this |
+| `minerBuild` | commit, checksum prefix or code path of the miner (from *Miner updates*); empty = not checked |
+| `minerEnv` | where ccminer runs: `termux`, `userland` or `none` (the boot script only starts a Termux miner) |
+| `minerArgs` | ccminer arguments the boot script starts it with (not checked) |
+| `agent` | boot script starts `~/verus-agent.sh` when it is there (not checked) |
+| `retireBootScripts` | old boot scripts the managed one replaces; moved to `~/.verusproxy/retired-boot`, never deleted |
+| (always) | ccminer runs exactly once |
+
+`farm.proxyUrl` (default: this machine's LAN address and dashboard port) is what the boot script gives the agent.
+
+**The managed boot script** `~/.termux/boot/verusproxy-setup` is generated from the profile: wake lock, one instance only (`~/.verusproxy/boot.lock`), Termux services and sshd, then as root: ADB on, ADB over WiFi on `adbWifiPort` (restarts adbd), battery spoof, cpuset. With `minerEnv: "termux"` it keeps ccminer running in screen `ccminer` (never a second one, also not next to a UserLAnd miner), restarting it after 10 s / 30 s / 120 s when it keeps dying; it re-applies the cpuset when Android resets it and starts the agent. With `minerEnv: "userland"` it runs `~/kluster/update-UserLAnd.sh` once at boot, as `start-kluster.sh` did. Log: `~/.verusproxy/boot.log`. It replaces `start-kluster.sh` (ADB, battery spoof, UserLAnd start) and `start-sshd`; other boot scripts (e.g. `verus-runner.sh`) and the kluster cron jobs are left alone.
+
+**Apply profile** (device details, or `POST /api/farm/apply {"worker": "...", "dryRun": true|false}`) re-checks the phone and fixes only the drifted items: the boot script and file moves over SSH as the Termux user, root items over the ADB root shell (or Termux's `su` over SSH when ADB has no root), the ADB port last. Installing apps, a wrong miner environment, a miner running twice and miner builds are listed for you instead. `dryRun` (the default) only lists the commands; the dashboard shows them and asks before running. The boot script is not written while the miner runs somewhere else than `minerEnv` says. Command line, runs nothing: `node deploy/farm-check.js --plan [--set minerEnv=userland] <device>`.
+
+Dry run without the proxy (read-only, saves nothing): `node deploy/farm-check.js s8tx 192.168.1.21` (`--json` for the raw result). Check one device now from the dashboard: *Check setup* in its details, or `POST /api/farm/check {"workers": [...]}`.
+
 # Miner updates
 
 The **Miner versions** card (below Remote commands) shows which ccminer every phone has and puts a new one on many phones at once. It works over SSH (Termux, port 8022; or another port from `ssh.ports`, e.g. UserLAnd 2022), so it needs the same setup as Remote commands: `ssh.enabled` and `dashboard.auth`.
 
-**What it shows.** For each device: the miner program it runs (or has installed), how it was started (screen session or background), the command line, its checksum, the build (branch + commit) when it was built by the proxy, and whether the previous version is kept. Devices are checked every hour (`miner.checkEveryMin`) and after every job; *Check devices* does it now. The newest commit of the source branch (default `zzpajk/CCminer-ARM-optimized` @ `variants`) is looked up on GitHub, so the table's **Miner build** column and the card show who is on the newest build (green) and who isn't (amber · update).
+**What it shows.** For each device: the miner program it runs (or has installed), how it was started (screen session or background), the command line, its checksum, the build (branch + commit) when it was built by the proxy, and whether the previous version is kept. Devices are checked once a day (`miner.checkEveryMin`), when a miner or phone has restarted, and after every job; *Check devices* does it now. The newest commit of the source branch (default `zzpajk/CCminer-ARM-optimized` @ `variants`) is looked up on GitHub, so the table's **Miner build** column and the card show who is on the newest build (green) and who isn't (amber · update).
 
 **Three ways to get a miner onto phones:**
 1. **Build newest on each phone** – each phone installs what's missing of git, curl, screen and bash (`pkg install` in Termux, `apt-get` in UserLAnd), fetches the newest commit of the branch into `~/.verusproxy/ccminer-src` and runs the fork's own `build-verus.sh` (it installs clang and the build tools the first time; a few minutes per phone, all phones at once). Builds run in the background on the phone; the card shows each phone's progress, and keeps following them if the proxy restarts. *Pause mining while building* makes builds much faster; mining is started again afterwards, also when the build fails.
@@ -257,7 +340,7 @@ Device details (click a name) show the same per device, with *Check*, *Build new
 | `match` | `ccminer` | the running miner is the process with this in its program name |
 | `sshPort` | `0` (= `ssh.port`) | default port for miner jobs; the card can pick another one from `ssh.ports` |
 | `buildTimeoutMin` | `120` | stop following a build after this |
-| `checkEveryMin` | `60` | how often devices are checked |
+| `checkEveryMin` | `1440` | how often devices are checked, if the miner doesn't restart |
 | `archs` | `["aarch64", "arm"]` | program types accepted for download/copy |
 
 # Pool failover
@@ -315,7 +398,7 @@ Statuses in the device table:
 | Online | connected to the proxy |
 | Reconnecting | disconnected less than a minute ago |
 | No shares | connected, but no accepted share for much longer than this device normally needs: 6× its average time between shares (hover the status to see it), and at least `staleAfterSec`. The pool's share difficulty is set for the whole fleet, so a single phone can easily go several minutes without a share; that alone isn't flagged |
-| Mining elsewhere | not connected, but its ccminer API answers and says it's on another pool (usually its backup pool) — hover for the pool. Its own speed is shown greyed out and is not counted in any totals (fleet, average, groups, chart) |
+| Mining elsewhere | not connected, but its ccminer API answers and says it's on another pool (usually its backup pool) — hover for the pool. Its own speed is shown greyed out and is not counted in any totals (fleet, average, tags, chart) |
 | Offline | not connected and ccminer not reachable |
 
 If *every* device shows Reconnecting at the same moment, the proxy restarted or its stratum process did. `journalctl -u verusproxy` then shows `worker … died (exit code …)` or a fresh `VerusProxy v…` start line, and `journalctl -u verusproxy-watchdog` shows watchdog restarts. A delayed internal update no longer flips devices to Reconnecting; the dashboard header shows a warning instead.
@@ -324,7 +407,7 @@ For a backup pool in ccminer's own config, add `"time-limit": 900` to the backup
 
 # Remote commands (SSH)
 
-Run shell commands on one device, a group, or every device shown in the table, from the dashboard, and see each device's output. It uses Termux's SSH server (port 8022) and the proxy machine's own `ssh` client.
+Run shell commands on one device, all devices with a tag, or every device shown in the table, from the dashboard, and see each device's output. It uses Termux's SSH server (port 8022) and the proxy machine's own `ssh` client.
 
 **It is off by default**, because it gives anyone who can use the dashboard a shell on every phone. To turn it on:
 
@@ -333,7 +416,7 @@ Run shell commands on one device, a group, or every device shown in the table, f
 3. On each phone in Termux: `pkg install openssh`, `passwd` (set a password), `sshd`. To start sshd with the phone, add `sshd` to `~/.termux/boot/` (Termux:Boot app).
 4. On the proxy machine, **as the user the proxy runs as** (e.g. `pi`): `./deploy/ssh-copy-key.sh`. It creates an SSH key if there is none and installs it on every device the dashboard knows, asking each device's Termux password once. Pass IP addresses to do only some devices. The dashboard's *Setup* button also shows the public key and a one-liner to paste in Termux.
 
-Then use the **Remote commands** panel below the device table: pick the devices (*devices shown in the table*, a group, or one device; each row's *Run* button picks that device), pick the way in (Termux SSH, other `ssh.ports`, or ADB — see [Device registry](#device-registry-adb)), type a command or click a saved command, and press *Run*. You confirm the exact devices first. Results appear per device as they finish, failures first, with a plain-English hint (sshd not running, key not installed, device unreachable, timed out); *Retry failed* re-runs on just those.
+Then use the **Remote commands** panel below the device table: pick the devices (*devices shown in the table*, a tag, or one device; each row's *Run* button picks that device), pick the way in (Termux SSH, other `ssh.ports`, or ADB — see [Device registry](#device-registry-adb)), type a command or click a saved command, and press *Run*. You confirm the exact devices first. Results appear per device as they finish, failures first, with a plain-English hint (sshd not running, key not installed, device unreachable, timed out); *Retry failed* re-runs on just those.
 
 | `ssh` setting | default | |
 |---|---|---|
@@ -346,7 +429,7 @@ Then use the **Remote commands** panel below the device table: pick the devices 
 | `timeoutSec` | `60` | a device's command is stopped after this |
 | `parallel` | `10` | devices worked on at the same time |
 | `allowCustomCommands` | `true` | `false` = only the saved `presets` can be run |
-| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer | `{ "name": "...", "command": "..." }` buttons |
+| `presets` | uptime, ccminer running?, battery, disk & memory, stop ccminer, GitHub deploy key | `{ "name": "...", "command": "..." }` buttons |
 
 A useful preset to add, with your own start command: `{ "name": "Restart ccminer", "command": "pkill -f ccminer; sleep 2; cd ~/ccminer && nohup ./ccminer -c config.json > miner.log 2>&1 & echo restarted" }`. Anything that should keep running after the command returns needs `nohup … &` like this, otherwise it stops when the SSH session closes.
 
@@ -411,10 +494,10 @@ sudo systemctl enable --now verusproxy-watchdog.timer
 ### API
 
 `GET /api/health`, `GET /api/stats`, `GET /api/history?range=1h|6h|24h|7d|30d&metric=rep|eff`, `GET /api/pools`, `POST /api/report`.
-With header `X-VP-Control: 1`: `POST /api/forget {"worker": "..."}`, `POST /api/devices/add {"devices": [{"name": "phone21", "ip": "192.168.1.61"}], "group": "Shelf A"}`, `POST /api/groups/{assign,create,rename,delete}`.
+With header `X-VP-Control: 1`: `POST /api/forget {"worker": "..."}`, `POST /api/devices/add {"devices": [{"name": "phone21", "ip": "192.168.1.61"}], "tag": "Shelf A"}`, `POST /api/tags/{add,remove} {"workers": ["..."], "tag": "..."}`, `POST /api/tags/{create,rename,delete}`.
 Remote commands (needs `ssh.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/ssh`, `POST /api/ssh/run {"workers": ["phone01"], "command": "uptime"}` (or `"preset": "Uptime"`), `GET /api/ssh/run?id=...`.
 Miner updates (needs `ssh.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/miner`, `GET /api/miner/job?id=...`, `POST /api/miner/{check,build,rollback} {"workers": [...], "restart": true, "stopMining": false, "port": 8022}`, `POST /api/miner/install {"workers": [...], "sha256": "..."}`, `POST /api/miner/add-url {"url": "..."}`, `POST /api/miner/add-device {"worker": "..."}`, `POST /api/miner/{delete,rename} {"sha256": "...", "label": "..."}`, `POST /api/miner/latest`.
-Device registry (needs `adb.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/registry`, `POST /api/registry/refresh {"workers": [...]}`, `POST /api/registry/{reconnect,reboot} {"worker": "..."}`, `POST /api/registry/scan`, `POST /api/registry/add-found {"devices": [{"ip": "...", "name": "..."}], "group": "..."}`, `POST /api/registry/usb-enable {"serial": "...", "name": "..."}`, `POST /api/registry/install-key {"workers": [...]}`, `POST /api/devices/notes {"worker": "...", "notes": "..."}`. ADB commands: `POST /api/ssh/run {"workers": [...], "channel": "adb" | "adbroot", "command": "..."}`.
+Device registry (needs `adb.enabled`, `dashboard.auth` and header `X-VP-Control: 1`): `GET /api/registry`, `POST /api/registry/refresh {"workers": [...]}`, `POST /api/registry/{reconnect,reboot} {"worker": "..."}`, `POST /api/registry/scan`, `POST /api/registry/add-found {"devices": [{"ip": "...", "name": "..."}], "tag": "..."}`, `POST /api/registry/usb-enable {"serial": "...", "name": "..."}`, `POST /api/registry/install-key {"workers": [...]}`, `POST /api/devices/notes {"worker": "...", "notes": "..."}`. ADB commands: `POST /api/ssh/run {"workers": [...], "channel": "adb" | "adbroot", "command": "..."}`.
 Pool control (needs `dashboard.auth` and header `X-VP-Control: 1`): `POST /api/pools/switch {"index": 1}`, `POST /api/pools/auto {"enabled": true}`, `POST /api/pools/reset-preferred`.
 
 The dashboard is meant for your LAN. If you expose it to the internet, set `auth` and put it behind HTTPS.

@@ -48,7 +48,7 @@ body {
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+.wrap { padding: 20px 16px 48px; }
 header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 header h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
@@ -65,6 +65,7 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
 .kpi .value { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; margin-top: 2px; white-space: nowrap; }
 .kpi.hero .value { font-size: 34px; }
 .kpi .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .sub div { white-space: normal; }
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: 1 / -1; } }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 12px; }
@@ -84,7 +85,7 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
 .chart-card { padding: 14px 16px 10px; }
 .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
 .chart-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; min-height: 18px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; min-height: 18px; max-height: 112px; overflow-y: auto; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
 .chart { position: relative; height: 300px; transition: opacity .2s; }
@@ -97,6 +98,11 @@ header .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 14px; f
   box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
   min-width: 160px; display: none;
 }
+/* many lines: rows flow into columns, the line nearest the pointer stands out */
+.tip .rows.cols { display: grid; grid-auto-flow: column; column-gap: 18px; }
+.tip .rows.cols .row span { max-width: 130px; }
+.tip .row.hi span { color: var(--ink); font-weight: 650; }
+.tip .more { color: var(--muted); margin-top: 4px; }
 .tip .when { color: var(--muted); margin-bottom: 4px; }
 .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tip .row i { width: 12px; height: 2px; border-radius: 1px; flex: none; }
@@ -145,6 +151,27 @@ td .dim { color: var(--muted); }
 input[type=checkbox] { accent-color: var(--s1); width: 15px; height: 15px; margin: 0; vertical-align: middle; cursor: pointer; }
 
 .colmenu { position: static; }
+/* tabs, setup strip, compact pools, more filters, manage */
+.tabs { display: inline-flex; gap: 4px; margin: 0 0 14px; box-shadow: inset 0 -1px 0 var(--ring); width: 100%; }
+.tabs button { font: inherit; font-size: 13.5px; font-weight: 600; border: 0; background: none; color: var(--ink-2); padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--s1); }
+.tools-empty { color: var(--ink-2); font-size: 13px; padding: 16px; }
+.setup-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; padding: 8px 12px; font-size: 13px; }
+.setup-strip .lbl { color: var(--ink-2); font-weight: 600; margin-right: 4px; }
+.setup-strip .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--s1); }
+.setup-strip .spacer { flex: 1; }
+.pools-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; font-size: 13px; }
+.pools-line .spacer { flex: 1; }
+.pools-card.compact .pools-head, .pools-card.compact .table-scroll, .pools-card.compact .events { display: none; }
+.pools-card:not(.compact) .pools-line { display: none; }
+#moreFilters { display: contents; }
+#moreFilters[hidden] { display: none; }
+#manageItems { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+#manageItems[hidden] { display: none; }
+.dr-run { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.dr-run select, .dr-run input { font: inherit; font-size: 13px; height: 30px; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring); background: var(--page); color: var(--ink); padding: 0 8px; min-width: 0; }
+.dr-run input { flex: 1 1 160px; }
+.dr-run select { flex: 0 1 200px; }
 /* menus open from the footer's right edge so they always stay on screen */
 .colmenu .panel {
   position: absolute; right: 12px; bottom: 50px; z-index: 10; background: var(--surface); border-radius: 10px;
@@ -199,10 +226,25 @@ th.drop-r { box-shadow: inset -2px 0 0 var(--s1); }
 .res pre.err { color: var(--ink-2); }
 .sshbtn { font: inherit; font-size: 12px; color: var(--ink-2); background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
 .sshbtn:hover { background: var(--wash); color: var(--ink); }
-select.gsel { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 0; border-radius: 6px;
-  padding: 3px 4px; max-width: 150px; cursor: pointer; }
-select.gsel:hover, select.gsel:focus { box-shadow: inset 0 0 0 1px var(--ring); background: var(--surface); }
-select.gsel.none { color: var(--muted); }
+.tags { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; width: max-content; max-width: 240px; vertical-align: middle; }
+.tagchip { font: inherit; font-size: 12px; line-height: 1.3; color: var(--ink-2); background: var(--wash); border: 0; border-radius: 6px; padding: 2px 7px; cursor: pointer; white-space: nowrap; }
+.tagchip:hover, .tagchip.on { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
+.tagadd { font: inherit; font-size: 13px; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 6px; padding: 4px 7px; cursor: pointer; }
+.tagadd:hover { color: var(--ink); background: var(--wash); }
+.tagpop { position: absolute; z-index: 40; width: 230px; max-height: 320px; overflow: auto; background: var(--surface); border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--ring), 0 8px 24px rgba(0,0,0,.14); padding: 8px; font-size: 13px; }
+.tagpop label { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.tagpop label:hover { background: var(--wash); }
+.tagpop form { display: flex; gap: 6px; margin-top: 6px; }
+.tagpop input[type=text] { flex: 1; min-width: 0; font: inherit; height: 28px; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ring); background: var(--page); color: var(--ink); padding: 0 8px; }
+td.combo { line-height: 1.35; }
+td.combo .ln { display: flex; gap: 6px; align-items: center; }
+td.combo.num .ln { justify-content: flex-end; }
+td.combo .ln + .ln { font-size: 12px; color: var(--ink-2); }
+tbody tr.offline td.combo .ln + .ln { color: var(--muted); }
+th .hs2 { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+th .hs:hover { text-decoration: underline; }
+.col-sep summary { cursor: pointer; padding: 8px 6px 4px; font-size: 12.5px; color: var(--ink-2); }
 .colmenu .panel.wide { width: min(360px, calc(100vw - 32px)); padding: 10px; }
 .add-form textarea { width: 100%; min-height: 96px; resize: vertical; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; padding: 8px 10px; }
@@ -229,6 +271,12 @@ select.gsel.none { color: var(--muted); }
 .rootb { font-size: 12.5px; }
 td.name .namebtn { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
 td.name .namebtn:hover { text-decoration: underline; }
+td.name .wname { color: var(--muted); font-size: 11.5px; margin-left: 6px; font-weight: 400; }
+.keys-dlg { max-width: 760px; width: 92vw; border: 0; box-shadow: 0 0 0 1px var(--ring); border-radius: 10px; padding: 16px; background: var(--surface); color: var(--ink); }
+.keys-dlg::backdrop { background: rgba(0,0,0,0.35); }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
+.keys-dlg h3 { margin-top: 0; }
+.dr-key { width: 100%; box-sizing: border-box; font-size: 11.5px; min-height: 0; height: 64px; word-break: break-all; }
 td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 29; display: none; }
 .scrim.open { display: block; }
@@ -308,6 +356,10 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     </div>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tabBtnOverview" data-tab="overview" aria-controls="tabOverview">Overview</button><button role="tab" id="tabBtnTools" data-tab="tools" aria-controls="tabTools">Tools</button>
+  </nav>
+  <div id="tabOverview" role="tabpanel" aria-labelledby="tabBtnOverview">
   <section class="kpis">
     <div class="card kpi hero"><div class="label" id="kHashLabel">Fleet hashrate</div><div class="value" id="kHash">—</div><div class="sub" id="kHashSub">—</div></div>
     <div class="card kpi"><div class="label">Devices online</div><div class="value" id="kOnline">—</div><div class="sub" id="kOnlineSub">—</div></div>
@@ -316,13 +368,17 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="card kpi"><div class="label">CPU temperature</div><div class="value" id="kTemp">—</div><div class="sub" id="kTempSub">—</div></div>
   </section>
 
-  <section class="card pools-card" id="poolsCard" hidden>
+  <div class="card setup-strip" id="setupStrip" hidden></div>
+
+  <section class="card pools-card compact" id="poolsCard" hidden>
+    <div class="pools-line" id="poolsLine"></div>
     <div class="pools-head">
       <h2>Pools</h2>
       <span class="hint" id="poolsHint"></span>
       <span class="spacer"></span>
       <span class="toggle"><button id="autoToggle" role="switch" aria-checked="false" aria-label="Auto failover"></button><label for="autoToggle">Auto failover</label></span>
       <button class="btn small" id="resetPreferred" hidden>Use priority order</button>
+      <button class="btn small" id="poolsCollapse" title="Back to the one-line summary">Less</button>
     </div>
     <div class="table-scroll"><table>
       <thead><tr><th class="nosort num">#</th><th class="nosort">Pool</th><th class="nosort">Status</th><th class="nosort num">Ping</th><th class="nosort num">Pool-side</th><th class="nosort num">Accepted</th><th class="nosort num">Rejected</th><th class="nosort num" title="Time since the pool's last new job. Long gaps are normal - Verus blocks have no time limit - and never cause a switch.">Last job</th><th class="nosort">Last problem</th><th class="nosort"></th></tr></thead>
@@ -340,11 +396,15 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     </div>
     <input type="search" id="q" placeholder="Search name, model, IP…" aria-label="Search devices">
     <select id="fStatus" aria-label="Status"><option value="">All statuses</option><option value="online">Online</option><option value="reconnecting">Reconnecting</option><option value="stale">No shares</option><option value="elsewhere">Mining elsewhere</option><option value="idle">Not mining</option><option value="offline">Offline</option></select>
-    <select id="fGroup" aria-label="Group"><option value="">All groups</option></select>
+    <select id="fTag" aria-label="Tag"><option value="">All tags</option></select>
+    <button class="btn" id="moreFiltersBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button>
+    <span id="moreFilters" hidden>
     <select id="fMake" aria-label="Make"><option value="">All makes</option></select>
     <select id="fOs" aria-label="System"><option value="">All systems</option></select>
     <select id="fRoot" aria-label="Root" hidden><option value="">Rooted or not</option><option value="yes">Rooted</option><option value="su">Rooted, not for ADB</option><option value="no">Not rooted</option><option value="unknown">Not read yet</option></select>
-    <select id="fTemp" aria-label="Temperature"><option value="">Any temperature</option><option value="60">CPU ≥ 60 °C</option><option value="70">CPU ≥ 70 °C</option><option value="80">CPU ≥ 80 °C</option></select>
+    </span>
+    <select id="fTemp" aria-label="Temperature"><option value="">Any temperature</option><option value="60">CPU ≥ 60 °C</option><option value="70">CPU ≥ 70 °C</option><option value="80">CPU ≥ 80 °C</option><option value="slowed">Slowed by heat</option></select>
+    <select id="fPower" aria-label="Power warnings"><option value="">Any power</option><option value="warn">Power warnings</option></select>
     <span class="count" id="filterCount"></span>
     <button class="btn" id="clearFilters" hidden>Clear</button>
   </div>
@@ -353,8 +413,8 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="chart-head">
       <h2 id="chartTitle">Hashrate</h2>
       <span class="spacer"></span>
-      <button class="btn" id="plotGroups" hidden title="Plot each group's total as its own line (up to 6)">Plot groups</button>
-      <button class="btn" id="plotFiltered" title="Plot each filtered device as its own line (up to 6)">Plot filtered devices</button>
+      <button class="btn" id="plotTags" hidden title="Plot each tag's total as its own line">Plot tags</button>
+      <button class="btn" id="plotFiltered" title="Plot each filtered device as its own line">Plot filtered devices</button>
       <button class="btn" id="toggleTotals" hidden title="Hide the total lines so individual devices fill the chart">Hide totals</button>
       <button class="btn" id="clearPlot" hidden>Clear plotted</button>
     </div>
@@ -366,20 +426,27 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="table-scroll"><table id="tbl"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
     <div class="table-foot">
       <span id="tableNote">Tick a device to plot it. Click a column to sort.</span>
+      <button class="btn" id="manageBtn" aria-expanded="false" aria-controls="manageItems">Manage ▾</button>
+      <span id="manageItems" hidden>
       <div class="colmenu" id="findmenu" hidden><button class="btn" id="findBtn" title="Phones on USB, and phones on the network with ADB on">Find phones</button><div class="panel xwide" id="findPanel"></div></div>
       <div class="colmenu" id="addmenu"><button class="btn" id="addBtn" title="Add devices by IP address, e.g. to reach them over SSH before they mine">Add devices</button><div class="panel wide" id="addPanel"></div></div>
-      <div class="colmenu" id="groupmenu"><button class="btn" id="groupBtn">Groups</button><div class="panel wide" id="groupPanel"></div></div>
+      <div class="colmenu" id="tagmenu"><button class="btn" id="tagBtn">Tags</button><div class="panel wide" id="tagPanel"></div></div>
       <div class="colmenu" id="colmenu"><button class="btn" id="colBtn">Columns</button><div class="panel" id="colPanel"></div></div>
+      </span>
     </div>
   </section>
+  </div>
+
+  <div id="tabTools" role="tabpanel" aria-labelledby="tabBtnTools" hidden>
+  <div class="card tools-empty" id="toolsEmpty" hidden>Remote commands and miner updates need SSH: set ssh.enabled and dashboard.auth in config.local.json.</div>
   <section class="card ssh-card" id="sshCard" hidden>
     <div class="ssh-head">
       <h2>Remote commands</h2>
       <span class="hint" id="sshHint"></span>
       <span class="spacer"></span>
-      <button class="btn small" id="sshSetupBtn">Setup</button>
+
     </div>
-    <div class="ssh-setup" id="sshSetup" hidden></div>
+    <div class="mv-help" id="sshKeysNote">Logins: the phones accept the box's SSH key, plus the keys in the farm key list (<code>farm.defaults.sshKeys</code> / <code>adbKeys</code> in config.local.json, or data/keys/), synced by Apply profile.</div>
     <div class="ssh-form">
       <select id="sshTarget" aria-label="Devices to run on"></select>
       <select id="sshPort" aria-label="Run through" hidden></select>
@@ -410,6 +477,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="mv-lib" id="mvLib"></div>
     <div class="ssh-runs" id="mvJobs"></div>
   </section>
+  </div>
   <p class="note" id="footNote"></p>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -420,6 +488,15 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
 'use strict';
 const $ = (id) => document.getElementById(id);
 const SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+// color of the i-th plotted line: the palette first (s1 and s2 are the total lines), then generated
+// hues a golden angle apart, so any number of lines gets its own color
+function plotColor(i) {
+  if (i + 2 < SERIES.length) return css(SERIES[i + 2]);
+  const k = i + 2 - SERIES.length;
+  return 'oklch(' + [0.62, 0.7, 0.54][k % 3] + ' 0.15 ' + (k * 137.508 % 360).toFixed(1) + ')';
+}
+// above this many lines the chart highlights the one nearest the pointer
+const MANY_LINES = 8, TIP_ROWS = 24;
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const store = {
   get(k, d) { try { const v = localStorage.getItem('vp.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -444,6 +521,7 @@ function fmtDur(sec) {
   return sec + 's';
 }
 function fmtAgo(ts, now) { return ts ? fmtDur((now - ts) / 1000) + ' ago' : '—'; }
+const fmtEvery = (min) => min === 1440 ? 'once a day' : min === 60 ? 'every hour' : min >= 120 && min % 60 === 0 ? 'every ' + min / 60 + ' hours' : 'every ' + min + ' minutes';
 const fmtInt = (n) => n === null || n === undefined ? '—' : Math.round(n).toLocaleString();
 function tempLevel(t) {
   if (t === null || t === undefined) return null;
@@ -455,7 +533,20 @@ function tempLevel(t) {
 const STATUS = { online: ['--good', 'Online'], idle: ['--muted', 'Not mining'], reconnecting: ['--warning', 'Reconnecting'], stale: ['--warning', 'No shares'], elsewhere: ['--serious', 'Mining elsewhere'], offline: ['--critical', 'Offline'] };
 
 // ---------- state ----------
-const DEFAULT_HIDDEN = ['address','kernel','arch','ram','load','ping','freq','firstSeen','minerShares','threads','userland','notes','storage'];
+// columns that a combined column shows (its "lines"); each can still be shown on its own from the Columns menu
+const COMBINED = {
+  phone: { lines: [['make', 'model'], ['soc', 'cores']], heads: [['model', 'Phone'], ['soc', 'SoC']] },
+  sys: { lines: [['os'], ['root', 'termux']], heads: [['os', 'System'], ['root', 'Root'], ['termux', 'Termux']] },
+  ready: { lines: [['setup'], ['access']], heads: [['setup', 'Setup'], ['access', 'Access']] },
+  heatc: { lines: [['temp'], ['heat']], heads: [['temp', 'CPU °C'], ['heat', 'Heat limit']] },
+  supply: { lines: [['charger'], ['contacts', 'battery']], heads: [['charger', 'USB charger'], ['contacts', 'Battery contacts']] },
+  speed: { lines: [['hash'], ['other']], heads: [['hash'], ['other']] },
+  sharesc: { lines: [['shares'], ['rej']], heads: [['shares', 'Accepted'], ['rej', 'Reject % (1 h)']] },
+  minerc: { lines: [['software'], ['minerver']], heads: [['software', 'Miner'], ['minerver', 'Build']] },
+  activity: { lines: [['uptime'], ['lastShare']], heads: [['uptime', 'Mining for'], ['lastShare', 'Last share']] }
+};
+const PARTS = Object.values(COMBINED).flatMap(c => c.lines.flat());
+const DEFAULT_HIDDEN = [...PARTS, 'perCore','info','address','kernel','arch','ram','load','ping','freq','firstSeen','minerShares','threads','notes','storage'];
 const state = {
   range: store.get('range', '6h'),
   metric: store.get('metric', 'rep'),
@@ -467,53 +558,55 @@ const state = {
   hiddenCols: store.get('hiddenCols', DEFAULT_HIDDEN),
   stats: null, history: null, demo: false, lastOk: 0
 };
-// columns added in a later version start hidden if they are hidden by default
-(() => {
-  const seen = store.get('colsSeen', null);
-  const all = ['plot','status','name','group','make','model','soc','os','root','access','kernel','arch','cores','freq','ram','storage','temp','battery','load','hash','other','perCore','threads','shares','rej','minerShares','software','minerver','termux','userland','ping','ip','address','uptime','lastShare','info','notes','firstSeen','action'];
-  if (seen) {
-    const fresh = all.filter(k => !seen.includes(k) && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k));
-    if (fresh.length) { state.hiddenCols = state.hiddenCols.concat(fresh); store.set('hiddenCols', state.hiddenCols); }
-  }
-  store.set('colsSeen', all);
-})();
-
 // ---------- columns ----------
 const hashOf = (w) => state.metric === 'rep' ? (w.repHashrate ?? null) : w.effHashrate;
 const COLS = [
   { key: 'plot', label: '', nosort: true, fixed: true },
   { key: 'status', label: 'Status', val: w => ({ online: 0, reconnecting: 1, stale: 2, elsewhere: 3, idle: 4, offline: 5 })[w.status] },
-  { key: 'name', label: 'Worker', val: w => w.name.toLowerCase(), fixed: true },
-  { key: 'group', label: 'Group', val: w => w.group ? w.group.toLowerCase() : null },
+  { key: 'name', label: 'Name', val: w => dname(w).toLowerCase(), fixed: true },
+  { key: 'speed', label: 'Hashrate and pool-side', num: true },
+  { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
+  { key: 'other', label: 'Pool-side', num: true, val: w => state.metric === 'rep' ? w.effHashrate : w.repHashrate },
+  { key: 'perCore', label: 'Per core', num: true, val: w => { const h = hashOf(w); return h && w.cores ? h / w.cores : null; } },
+  { key: 'supply', label: 'Power supply', num: true },
+  { key: 'charger', label: 'Charger', num: true, val: w => w.charger ? w.charger.mA : null },
+  { key: 'contacts', label: 'Battery contacts', num: true, val: w => w.contacts ? (w.contacts.battery ? -1 : w.contacts.mA || (contactsLive(w.contacts) ? w.contacts.mV / 1e5 : 0)) : null },
+  { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
+  { key: 'tags', label: 'Tags', val: w => tagsOf(w).join(', ').toLowerCase() || null },
+  { key: 'phone', label: 'Phone' },
   { key: 'make', label: 'Make', val: w => (w.make || '').toLowerCase() },
   { key: 'model', label: 'Model', val: w => (w.model || '').toLowerCase() },
   { key: 'soc', label: 'SoC / CPU', val: w => (w.soc || '').toLowerCase() },
+  { key: 'sys', label: 'System and root' },
   { key: 'os', label: 'System', val: w => (w.os || '').toLowerCase() },
   { key: 'root', label: 'Root', val: w => ({ yes: 0, su: 1, no: 2 })[w.root] },
+  { key: 'ready', label: 'Setup and access' },
   { key: 'access', label: 'Access', val: w => accessParts(w).filter(p => p[1] === 'ok').length * -1 || null },
+  { key: 'setup', label: 'Setup', val: w => w.farm ? ({ 'in sync': 0, drifted: 1, 'not set up': 2, error: 3 })[w.farm.status] : null },
   { key: 'kernel', label: 'Kernel', val: w => w.kernel || '' },
   { key: 'arch', label: 'Arch', val: w => w.arch || '' },
   { key: 'cores', label: 'Cores', num: true, val: w => w.cores },
   { key: 'freq', label: 'CPU MHz', num: true, val: w => w.cpuFreq },
   { key: 'ram', label: 'RAM', num: true, val: w => w.ramMB },
   { key: 'storage', label: 'Free storage', num: true, val: w => w.dataFreeMB },
+  { key: 'heatc', label: 'Temperature and heat limit', num: true },
   { key: 'temp', label: 'CPU °C', num: true, val: w => w.cpuTemp },
-  { key: 'battery', label: 'Battery', num: true, val: w => w.batteryTemp ?? w.batteryLevel },
+  { key: 'heat', label: 'Heat limit', num: true, val: w => w.heat ? w.heat.cut ?? Math.max(...w.heat.parts.map(h => 100 * h.step / h.max)) : null },
+  { key: 'power', label: 'Power warnings', num: true, val: w => w.powerWarn ? (w.powerWarn.counter ? w.powerWarn.perSec * 3600 : w.powerWarn.perHour) : null },
   { key: 'load', label: 'Load', num: true, val: w => w.load },
-  { key: 'hash', label: 'Hashrate', num: true, val: w => hashOf(w) },
-  { key: 'other', label: 'Pool-side', num: true, val: w => state.metric === 'rep' ? w.effHashrate : w.repHashrate },
-  { key: 'perCore', label: 'Per core', num: true, val: w => { const h = hashOf(w); return h && w.cores ? h / w.cores : null; } },
   { key: 'threads', label: 'Threads', num: true, val: w => w.threads ? w.threads.length : null },
+  { key: 'sharesc', label: 'Shares', num: true },
   { key: 'shares', label: 'Accepted', num: true, val: w => w.accepted },
   { key: 'rej', label: 'Reject % (1 h)', num: true, val: w => rejRate(w.accepted1h, w.rejected1h) },
   { key: 'minerShares', label: 'ccminer A/R', num: true, val: w => w.minerAccepted },
+  { key: 'minerc', label: 'Miner and build' },
   { key: 'software', label: 'Miner', val: w => w.software || '' },
   { key: 'minerver', label: 'Miner build', val: w => minerLabel(w) || null },
   { key: 'termux', label: 'Termux', val: w => w.termux || '' },
-  { key: 'userland', label: 'UserLAnd', val: w => w.userland || '' },
   { key: 'ping', label: 'Ping ms', num: true, val: w => w.ping },
   { key: 'ip', label: 'IP', val: w => (w.ip || '').split('.').map(x => x.padStart(3, '0')).join('.') },
   { key: 'address', label: 'Wallet', val: w => w.address || '' },
+  { key: 'activity', label: 'Mining for and last share', num: true },
   { key: 'uptime', label: 'Mining for', num: true, val: w => w.minerUptime ?? (w.connectedSince ? (state.stats.time - w.connectedSince) / 1000 : null) },
   { key: 'lastShare', label: 'Last share', num: true, val: w => w.lastShare ? -w.lastShare : null },
   { key: 'info', label: 'Info read', num: true, val: w => w.invTs ? -w.invTs : null },
@@ -521,6 +614,42 @@ const COLS = [
   { key: 'firstSeen', label: 'First seen', num: true, val: w => w.firstSeen },
   { key: 'action', label: '', nosort: true, fixed: true }
 ];
+const colBy = (key) => COLS.find(c => c.key === key);
+
+// what this browser saved with an earlier version of the page
+(() => {
+  const seen = store.get('colsSeen', null), all = COLS.map(c => c.key);
+  if (seen) {
+    // groups became tags
+    const tagKey = (k) => k === 'group' ? 'tags' : k;
+    state.hiddenCols = state.hiddenCols.map(tagKey);
+    if (state.colOrder) state.colOrder = state.colOrder.map(tagKey);
+    state.sort.key = tagKey(state.sort.key);
+    state.plotted = state.plotted.map(n => n.startsWith('g:') ? 't:' + n.slice(2) : n);
+    if (!seen.includes('phone')) {
+      // combined columns replace their parts, at the place of the first one; hidden if all their parts were
+      for (const [key, c] of Object.entries(COMBINED)) {
+        const parts = c.lines.flat();
+        if (parts.every(k => state.hiddenCols.includes(k))) state.hiddenCols.push(key);
+        if (!state.colOrder) continue;
+        const at = Math.min(...parts.map(k => state.colOrder.indexOf(k)).filter(i => i >= 0));
+        if (Number.isFinite(at)) state.colOrder.splice(at, 0, key);
+      }
+      state.hiddenCols = Array.from(new Set([...state.hiddenCols, ...PARTS, 'perCore', 'info']));
+    }
+    // columns added in a later version start hidden if they are hidden by default
+    for (const k of all) if (!seen.includes(tagKey(k)) && k !== 'tags' && DEFAULT_HIDDEN.includes(k) && !state.hiddenCols.includes(k)) state.hiddenCols.push(k);
+    // hashrate and power supply moved up next to the name: once, also in an order saved before that
+    if (state.colOrder && !store.get('speedFirst', false)) {
+      const rest = state.colOrder.filter(k => k !== 'speed' && k !== 'supply');
+      rest.splice(rest.indexOf('name') + 1, 0, 'speed', 'supply');
+      state.colOrder = rest;
+    }
+    for (const k of ['hiddenCols', 'colOrder', 'sort', 'plotted']) store.set(k, state[k]);
+  }
+  store.set('speedFirst', true);
+  store.set('colsSeen', all);
+})();
 
 // columns in the viewer's order (saved per browser); the tick box stays first and the actions last
 const PINNED_FIRST = 'plot', PINNED_LAST = 'action';
@@ -548,42 +677,53 @@ function visibleCols() { return orderedCols().filter(c => c.fixed || !state.hidd
 
 // ---------- filtering ----------
 function filters() {
-  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, group: $('fGroup').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: Number($('fTemp').value) || 0 };
+  return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, tag: $('fTag').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: $('fTemp').value, power: $('fPower').value, setup: state.fSetup || '' };
 }
-function filterActive(f) { return !!(f.q || f.status || f.group || f.make || f.os || f.root || f.temp); }
+function filterActive(f) { return !!(f.q || f.status || f.tag || f.make || f.os || f.root || f.temp || f.power || f.setup); }
+// setup state for the summary strip: in sync / drifted / not set up / could not tell (failed or not checked)
+function setupState(w) {
+  const f = w.farm;
+  if (!f) return w.conn && w.conn.adb === 'device' ? 'unknown' : null;
+  return f.status === 'in sync' ? 'sync' : f.status === 'drifted' ? 'drifted' : f.status === 'not set up' ? 'notset' : 'unknown';
+}
 function filtered() {
   if (!state.stats) return [];
   const f = filters();
   return state.stats.workers.filter(w => {
     if (f.status && w.status !== f.status) return false;
-    if (f.group === NO_GROUP ? !!w.group : (f.group && w.group !== f.group)) return false;
+    if (f.tag === NO_TAG ? tagsOf(w).length : (f.tag && !tagsOf(w).includes(f.tag))) return false;
     if (f.make && (w.make || 'Unknown') !== f.make) return false;
     if (f.os && osFamily(w.os) !== f.os) return false;
-    if (f.temp && !(w.cpuTemp >= f.temp)) return false;
+    if (f.temp === 'slowed' ? !(w.heat && w.heat.level) : f.temp && !(w.cpuTemp >= Number(f.temp))) return false;
+    if (f.power && !(w.powerWarn && w.powerWarn.level)) return false;
     if (f.root && (w.root || 'unknown') !== f.root) return false;
+    if (f.setup && setupState(w) !== f.setup) return false;
     if (f.q) {
-      const hay = [w.name, w.group, w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
+      const hay = [w.name, w.label, ...tagsOf(w), w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
   });
 }
-const NO_GROUP = '\u0000none';
-const NEW_GROUP = '\u0000new';
-function groupNames() { return state.stats && state.stats.groups ? state.stats.groups.map(g => g.name) : []; }
-function fillGroupFilter() {
-  const sel = $('fGroup'), cur = sel.value, names = groupNames();
+const NO_TAG = '\u0000none';
+const NEW_TAG = '\u0000new';
+function tagNames() { return state.stats && state.stats.tags ? state.stats.tags.map(t => t.name) : []; }
+function tagsOf(w) { return w.tags || []; }
+function withTag(tag) { return state.stats ? state.stats.workers.filter(w => tagsOf(w).includes(tag)) : []; }
+function fillTagFilter() {
+  const sel = $('fTag'), cur = sel.value, names = tagNames();
   const sig = names.join('|');
   if (sel.dataset.sig === sig) return;
   sel.dataset.sig = sig;
   sel.textContent = '';
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
-  add('', 'All groups');
+  add('', 'All tags');
   for (const n of names) add(n, n);
-  add(NO_GROUP, 'No group');
-  sel.value = cur === '' || cur === NO_GROUP || names.includes(cur) ? cur : '';
+  add(NO_TAG, 'No tags');
+  sel.value = cur === '' || cur === NO_TAG || names.includes(cur) ? cur : '';
   sel.hidden = names.length === 0 && sel.value === '';
 }
+function pickTagFilter(tag) { $('fTag').value = tag; $('fTag').dispatchEvent(new Event('input')); }
 function osFamily(os) { if (!os) return 'Unknown'; const m = os.match(/^(Android \d+|[A-Za-z]+(?: [A-Za-z]+)?(?: \d+)?)/); return m ? m[1] : os; }
 
 function fillSelect(sel, values, label) {
@@ -626,6 +766,15 @@ function renderKpis() {
   $('kTemp').textContent = t.avgTemp !== null ? t.avgTemp.toFixed(1) + ' °C avg' : '—';
   const hot = s.workers.filter(w => w.status !== 'offline' && w.cpuTemp !== null).sort((a, b) => b.cpuTemp - a.cpuTemp)[0];
   $('kTempSub').textContent = hot ? 'Hottest ' + hot.name + ' at ' + hot.cpuTemp.toFixed(0) + ' °C' : 'No temperature data yet';
+  const colVal = (k) => COLS.find(c => c.key === k).val, most = (k) => (a, b) => colVal(k)(b) - colVal(k)(a);
+  const slowed = s.workers.filter(w => w.status !== 'offline' && w.heat && w.heat.level).sort(most('heat'));
+  const weak = s.workers.filter(w => w.status !== 'offline' && w.powerWarn && w.powerWarn.level).sort(most('power'));
+  const limits = [weak.length ? '⚡ ' + weak.length + ' weak power' : '', slowed.length ? slowed.length + ' slowed by heat' : ''].filter(Boolean).join(' · ');
+  if (limits) { const l2 = document.createElement('div'); l2.textContent = limits; $('kTempSub').appendChild(l2); }
+  $('kTempSub').title = [
+    weak.length ? 'Power warnings in the last hour:\n' + weak.map(w => dname(w) + ': ' + powerText(w.powerWarn)).join('\n') : '',
+    slowed.length ? 'Clock limit because of heat:\n' + slowed.map(w => dname(w) + ': ' + heatText(w.heat)).join('\n') : ''
+  ].filter(Boolean).join('\n\n');
 
   const li = s.loggedIn;
   $('logout').hidden = !(li && li.viaForm);
@@ -659,7 +808,7 @@ function rejectExplain(n, causes, reasons) {
 // ---------- table ----------
 function seriesColorFor(name) {
   const i = state.plotted.indexOf(name);
-  return i < 0 ? null : css(SERIES[(i + 2) % SERIES.length]);
+  return i < 0 ? null : plotColor(i);
 }
 // root as read over ADB: [color, label, explanation]
 const ROOT = {
@@ -667,7 +816,26 @@ const ROOT = {
   su: ['--warning', 'Rooted', 'Has su, but the ADB shell is not allowed root: in Magisk/KernelSU, grant root to "Shell" (com.android.shell)'],
   no: ['--muted', 'No', 'No su found: not rooted']
 };
-// which ways in answer: ADB, then each SSH port (Termux 8022, UserLAnd 2022, ...)
+// farm setup check (read-only, over ADB): [color, label]
+const FARM = {
+  'in sync': ['--good', 'In sync'],
+  drifted: ['--warning', 'Drifted'],
+  'not set up': ['--muted', 'Not set up'],
+  error: ['--critical', 'Not checked']
+};
+function farmTitle(w) {
+  const f = w.farm; if (!f) return 'Not checked yet (hourly over ADB, read-only).';
+  if (f.status === 'error') return 'Check failed: ' + (f.error || 'no answer');
+  const bad = (f.items || []).filter(i => i.ok === false);
+  return 'Profile ' + f.stamp + (bad.length ? '\nDrifted: ' + bad.map(i => i.label + ' (' + (i.have || '?') + ')').join('; ') : '') + ((f.unknown || []).length ? '\nCould not tell: ' + f.unknown.join(', ') : '');
+}
+function farmBadge(w) {
+  const f = w.farm; if (!f) return null;
+  const F = FARM[f.status] || FARM.error;
+  const n = (f.items || []).filter(i => i.ok === false).length;
+  return dot(F[0], F[1] + (f.status === 'drifted' || (f.status === 'not set up' && n) ? ' · ' + n : ''), 'status');
+}
+// which ways in answer: ADB, then each SSH port (Termux 8022, ...)
 function accessParts(w) {
   const reg = state.stats && state.stats.registry, c = w.conn, out = [];
   if (!reg) return out;
@@ -703,6 +871,105 @@ function CPU_TEMP_WHY(w) {
   return 'Not read yet (every minute over ADB).';
 }
 function cell(tr, text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; if (text instanceof Node) td.appendChild(text); else td.textContent = text ?? '—'; tr.appendChild(td); return td; }
+// low-voltage warnings (SMPL_WARN): the phone's power chip sees the supply voltage sag and the hardware
+// slows the CPU. Counted by the kernel, or on phones without that counter taken from the kernel log.
+const POWER_LEVEL = ['--good', '--serious', '--critical'];
+function powerText(p) {
+  const n = p.counter ? p.perSec : p.perHour;
+  return (n >= 10 ? fmtInt(n) : Math.round(n * 10) / 10) + (p.counter ? '/s' : '/h');
+}
+function powerTitle(w, now) {
+  const p = w.powerWarn;
+  if (!p) return w.powerWarnWhy ? 'Kernel log over ADB: ' + w.powerWarnWhy : noLiveWhy(w);
+  let t = 'SMPL_WARN: the power chip sees the supply voltage sag, and the hardware slows the CPU clock (Android\'s CPU MHz does not show it).' +
+    (p.level ? ' Check the charger, the cable or the dummy battery, then restart the phone.' : '') + '\n\n';
+  if (p.counter) {
+    t += (p.upSec < 3600 ? 'Since the phone started: ' : 'Last hour: ') + powerText(p).replace('/s', ' per second') +
+      (p.lastPerSec !== null ? '\nLast minute: ' + powerText({ counter: true, perSec: p.lastPerSec }).replace('/s', ' per second') : '') +
+      '\nIn total since the phone started ' + fmtDur(p.upSec) + ' ago: ' + fmtInt(p.total);
+  } else {
+    t += 'Last hour: ' + fmtInt(p.seenHour) + ' warnings (' + p.perHour + ' per hour)' + (p.partial ? ', estimated: the kernel log filled up between reads' : '') +
+      '\nLast ' + fmtDur(p.daySpanSec) + ' of reads: ' + fmtInt(p.seenDay) + ' warnings seen';
+  }
+  if (p.lastAt) t += '\nLatest: ' + fmtAgo(p.lastAt, now);
+  if (p.example) t += '\n' + p.example;
+  return t;
+}
+// how far the cores are held below their top clock because the chip is hot
+const HEAT_LEVEL = ['--good', '--warning', '--serious'];
+function heatText(h) {
+  if (h.cut !== null) return h.cut ? '−' + h.cut + '%' : '0%';
+  const m = h.parts.reduce((a, x) => x.step / x.max > a.step / a.max ? x : a);
+  return m.step + ' of ' + m.max;
+}
+function heatParts(w) {
+  return w.heat.parts.slice().sort((a, b) => (b.top || 0) - (a.top || 0)).map(h => (h.cores ? h.cores + ' cores: ' : '') +
+    [h.top ? (h.step ? fmtInt(h.mhz) + ' of ' : 'full ') + fmtInt(h.top) + ' MHz' : '', h.step || !h.top ? 'step ' + h.step + ' of ' + h.max : ''].filter(Boolean).join(' · '));
+}
+function clockText(w) {
+  const c = (w.clocks || []).filter(x => x.avg !== null).slice().reverse();
+  return c.length ? c.map(x => x.cores + ' cores ' + fmtInt(x.avg) + ' MHz').join(' · ') : null;
+}
+function heatTitle(w) {
+  if (!w.heat) return noLiveWhy(w);
+  const clocks = clockText(w);
+  return 'How far the phone holds its cores below their top clock because the chip is hot.\n\n' + heatParts(w).join('\n') + (clocks ? '\nAverage in the last minute: ' + clocks : '') +
+    '\n\nOn a Galaxy S8, −14% costs about 10% of the hashrate and −22% about 15%.';
+}
+// the charger's current limit, as the phone settled it when it was plugged in or started
+function usualCharger(model) {      // the most common limit among phones of this model
+  if (usualCharger.at !== state.stats.time) {
+    const n = {};
+    for (const w of state.stats.workers) if (w.model && w.charger) { const m = n[w.model] = n[w.model] || {}; m[w.charger.mA] = (m[w.charger.mA] || 0) + 1; }
+    usualCharger.at = state.stats.time; usualCharger.of = n;
+  }
+  const top = Object.entries(usualCharger.of[model] || {}).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] > 1 ? Number(top[0]) : null;
+}
+function chargerText(c) { return c.mA ? fmtInt(c.mA) + ' mA' : 'none'; }
+function chargerWhy(c, fed) {
+  if (!c.mA) return 'No charger on the USB port; the phone runs from its battery or battery contacts.';
+  if (c.code === 2) return 'The phone could not tell what kind of charger this is and stays at a low limit. That points to a bad cable or charger: replace it, then restart the phone.';
+  if (c.code === 4 && fed) return 'The phone takes the charger for a computer\'s USB port. The rest of its power comes in through the battery contacts.';
+  if (c.code === 4) return 'The phone takes the charger for a computer\'s USB port. That is fine if it gets its power on the battery contacts; otherwise try another cable or charger.';
+  return '';
+}
+function chargerTitle(w) {
+  if (!w.charger) return noLiveWhy(w);
+  const usual = usualCharger(w.model), why = chargerWhy(w.charger, isFed(w));
+  return 'The most current the phone takes from its charger. It decides this when it is plugged in or starts.' + (why ? '\n\n' + why : '') + (usual !== null ? '\n\nMost ' + w.model + ' here: ' + chargerText({ mA: usual }) : '');
+}
+// power that comes in through the battery contacts instead of the USB port
+function isFed(w) { return !!(w.contacts && w.contacts.mA > 0); }
+// something is connected there: open contacts show 0 to 0.4 V (S8)
+function contactsLive(c) { return !c.battery && (c.mA > 0 || c.mV >= 2000); }
+function contactsText(c) {
+  if (c.battery) return 'battery';
+  return contactsLive(c) ? fmtInt(c.mA) + ' mA' + (c.mV ? ' · ' + (c.mV / 1000).toFixed(2) + ' V' : '') : 'none';
+}
+function contactsWhy(c) {
+  if (c.battery) return 'A battery with its sensor is connected here.';
+  if (c.mA) return 'Power comes in through the battery contacts' + (c.mV ? ': about ' + (c.mA * c.mV / 1e6).toFixed(1) + ' W, on top of what the USB port gives.' : '.');
+  if (contactsLive(c)) return 'There are ' + (c.mV / 1000).toFixed(2) + ' V on the battery contacts, but no power comes in there: all of it comes from the USB port.';
+  return 'Nothing is connected to the battery contacts, or it gives no voltage.';
+}
+function contactsTitle(w) {
+  if (!w.contacts) return noLiveWhy(w);
+  return contactsWhy(w.contacts) + '\n\nMeasured by the phone itself, an average over some seconds. Sort by this column to group the phones with something on these contacts.';
+}
+function batteryText(w) {
+  if (w.noBattery) return 'none found' + (w.batteryMv >= 3000 ? ' · ' + (w.batteryMv / 1000).toFixed(2) + ' V on its contacts' : '');
+  return [w.batteryLevel != null ? Math.round(w.batteryLevel) + '%' : null, w.batteryTemp != null ? w.batteryTemp.toFixed(1) + ' °C' : null, w.batteryMv ? (w.batteryMv / 1000).toFixed(2) + ' V' : null].filter(Boolean).join(' · ');
+}
+// no charger, heat or low-voltage values: why
+function noLiveWhy(w) {
+  const reg = state.stats && state.stats.registry;
+  if (w.liveWhy) return 'Last reading over ADB failed: ' + w.liveWhy;
+  if (!reg || !reg.adb || !reg.adb.enabled) return 'Read over ADB, which is off.';
+  if (reg.adb.liveEveryMin === 0) return 'Not read: adb.liveEveryMin is 0.';
+  if (!w.conn || w.conn.adb !== 'device') return 'Read over ADB, which isn\'t connected to this device' + (w.conn && w.conn.adbMsg ? ': ' + w.conn.adbMsg : '.');
+  return w.liveTs ? 'This phone does not show it over ADB.' : 'Not read yet (every minute over ADB).';
+}
 function dot(color, label, cls) {
   const s = document.createElement('span'); s.className = cls;
   const i = document.createElement('i'); i.style.background = css(color); s.appendChild(i);
@@ -724,7 +991,7 @@ function apiWhy(e) {
     : e.reason === 'timeout' || e.reason === 'unreachable' ? 'No answer from ccminer\'s API at ' + at + ' (phone asleep, Wi-Fi client isolation, or a firewall).'
     : 'ccminer\'s API at ' + at + ': ' + e.reason;
 }
-const MINER_TWICE = (w) => 'ccminer is connected ' + w.minersTwice + ' times from ' + w.connList[0].ip + ': the miner is running more than once on this device (e.g. a test session next to the normal miner, or both Termux and UserLAnd mining). They share the CPU, so each gets only part of the speed. Stop the extra one.';
+const MINER_TWICE = (w) => 'ccminer is connected ' + w.minersTwice + ' times from ' + w.connList[0].ip + ': the miner is running more than once on this device (e.g. a test session next to the normal miner). They share the CPU, so each gets only part of the speed. Stop the extra one.';
 const SAME_NAME = (w) => 'The worker name "' + (w.baseName || w.name) + '" is logged in from more than one address, so these are different devices: ' + [w.name].concat(w.sameName).join(', ') + '. Give each one its own worker name in its ccminer settings (the part after the dot in the user name).';
 function repCell(tr, w) {
   if (w.repHashrate === null && w.apiErr && (w.status === 'online' || w.status === 'stale')) {
@@ -752,19 +1019,33 @@ function renderHead() {
     const th = document.createElement('th');
     if (c.num) th.className = 'num';
     if (c.nosort) th.classList.add('nosort');
-    th.textContent = c.key === 'hash' ? (state.metric === 'rep' ? 'Hashrate' : 'Pool-side')
-                   : c.key === 'other' ? (state.metric === 'rep' ? 'Pool-side' : 'Reported') : c.label;
-    if (!c.nosort) {
-      if (state.sort.key === c.key) { const a = document.createElement('span'); a.className = 'arr'; a.textContent = state.sort.dir > 0 ? '▲' : '▼'; th.appendChild(a); }
-      th.addEventListener('click', () => {
-        state.sort = { key: c.key, dir: state.sort.key === c.key ? -state.sort.dir : (c.num ? -1 : 1) };
-        store.set('sort', state.sort); renderTable();
+    const combo = COMBINED[c.key];
+    const labelOf = (key, label) => key === 'hash' ? (state.metric === 'rep' ? 'Hashrate' : 'Pool-side')
+                   : key === 'other' ? (state.metric === 'rep' ? 'Pool-side' : 'Reported') : label;
+    const arrow = (key, box) => { if (state.sort.key === key) { const a = document.createElement('span'); a.className = 'arr'; a.textContent = state.sort.dir > 0 ? '▲' : '▼'; box.appendChild(a); } };
+    const sortBy = (key) => {
+      state.sort = { key, dir: state.sort.key === key ? -state.sort.dir : (colBy(key).num ? -1 : 1) };
+      store.set('sort', state.sort); renderTable();
+    };
+    if (combo) {
+      // a combined column sorts by whichever of its labels is clicked
+      const second = document.createElement('span'); second.className = 'hs2';
+      combo.heads.forEach(([key, label], i) => {
+        const h = document.createElement('span'); h.className = 'hs'; h.textContent = labelOf(key, label); arrow(key, h);
+        h.addEventListener('click', (e) => { e.stopPropagation(); sortBy(key); });
+        if (i > 1) second.appendChild(document.createTextNode(' · '));
+        (i ? second : th).appendChild(h);
       });
+      th.appendChild(second);
+    } else th.textContent = labelOf(c.key, c.label);
+    if (!c.nosort) {
+      if (!combo) arrow(c.key, th);
+      th.addEventListener('click', () => sortBy(combo ? combo.heads[0][0] : c.key));
     }
     // drag a column header onto another to move it
     if (c.key !== PINNED_FIRST && c.key !== PINNED_LAST) {
       th.draggable = true;
-      th.title = 'Click to sort · drag to move';
+      th.title = combo ? 'Click a label to sort by it · drag to move' : 'Click to sort · drag to move';
       th.addEventListener('dragstart', (e) => { state.dragCol = c.key; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.key); } catch (x) {} th.classList.add('dragging'); });
       th.addEventListener('dragend', () => { state.dragCol = null; th.classList.remove('dragging'); document.querySelectorAll('th.drop-l, th.drop-r').forEach(x => x.classList.remove('drop-l', 'drop-r')); });
       th.addEventListener('dragover', (e) => {
@@ -781,6 +1062,190 @@ function renderHead() {
       });
     }
     tr.appendChild(th);
+  }
+}
+// the text around a value in a combined column, where its own column has a header for it
+const PART_TEXT = {
+  model: (w) => [w.make && !String(w.marketName || w.model).toLowerCase().startsWith(w.make.toLowerCase()) ? w.make + ' ' : '', ''],
+  root: (w) => ['', w.root === 'no' ? ' root' : ''],
+  cores: () => ['· ', ' cores'], termux: (w) => [w.root ? '· Termux ' : 'Termux ', ''], charger: () => ['USB ', ''], contacts: () => ['Contacts ', ''], battery: () => ['Battery ', ''],
+  other: () => ['', state.metric === 'rep' ? ' pool' : ' reported'], rej: () => ['', ' rejected'], lastShare: () => ['share ', '']
+};
+function combinedCell(tr, c, w, now) {
+  const td = cell(tr, '', 'combo' + (c.num ? ' num' : '')), missing = [];
+  for (const line of COMBINED[c.key].lines) {
+    const ln = document.createElement('div'); ln.className = 'ln';
+    for (const key of line) {
+      // the contacts already say whether there is a battery; without one its temperature means nothing
+      const fed = w.contacts && !w.contacts.battery;
+      if ((key === 'contacts' && !fed) || (key === 'battery' && fed)) continue;
+      if (key === 'make' && (w.marketName || w.model)) continue;    // goes in front of the model
+      const tmp = document.createElement('tr'); drawCell(tmp, colBy(key), w, now);
+      const src = tmp.firstChild;
+      if (src.textContent === '—' || src.textContent === '') { if (src.title) missing.push(src.title); continue; }
+      const part = document.createElement('span'); part.title = src.title; part.style.cssText = src.style.cssText;
+      const [before, after] = (PART_TEXT[key] || (() => ['', '']))(w);
+      part.append(...src.childNodes, after);
+      // a coloured dot stays in front of the text
+      const mark = part.querySelector('i');
+      if (mark && before) mark.nextSibling.textContent = before + mark.nextSibling.textContent; else part.prepend(before);
+      ln.appendChild(part);
+    }
+    if (ln.childNodes.length) td.appendChild(ln);
+  }
+  if (!td.childNodes.length) td.textContent = '—';
+  td.title = Array.from(new Set(missing)).join('\n\n');
+}
+function drawCell(tr, c, w, now) {
+  switch (c.key) {
+    case 'plot': {
+      const td = cell(tr, '');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = state.plotted.includes(w.name);
+      cb.setAttribute('aria-label', 'Plot ' + w.name);
+      cb.addEventListener('change', () => togglePlot(w.name, cb.checked));
+      td.appendChild(cb);
+      break;
+    }
+    case 'status': {
+      const [v, l] = STATUS[w.status] || STATUS.offline;
+      const td = cell(tr, dot(v, l, 'status'));
+      if (w.status === 'elsewhere') td.title = 'ccminer is running but not connected to this proxy' + (w.minerPoolUrl ? ': it is on ' + w.minerPoolUrl : '') + '. Usually it failed over to its backup pool.';
+      else if (w.status === 'reconnecting') td.title = 'Disconnected less than a minute ago; ccminer normally reconnects within seconds.';
+      else if (w.status === 'stale') td.title = 'No accepted share for ' + fmtDur((state.stats.time - Math.max(w.lastShare || 0, w.connectedSince || 0)) / 1000) +
+        (w.expectedShareSec ? '; this device normally finds one about every ' + fmtDur(w.expectedShareSec) + '. Check ccminer on it.' : '. Check ccminer on it.');
+      else if (w.status === 'online' && w.expectedShareSec) td.title = 'Finds a share about every ' + fmtDur(w.expectedShareSec) + ' on average (it varies a lot)';
+      else if (w.status === 'idle') td.title = 'Switched on (it answers on ADB or SSH), but not mining through this proxy.';
+      else if (w.status === 'offline') td.title = 'No answer on ADB, SSH or the ccminer API' + (w.lastSeen ? ' · last seen ' + fmtAgo(w.lastSeen, state.stats.time) : '');
+      break;
+    }
+    case 'name': {
+      const td = cell(tr, '', 'name');
+      const nb = document.createElement('button'); nb.className = 'namebtn'; nb.textContent = dname(w); nb.title = 'Details and actions for ' + dname(w) + (w.label ? ' (worker ' + w.name + ')' : '');
+      nb.addEventListener('click', () => openDrawer(w.name));
+      td.appendChild(nb);
+      if (w.label) { const s = document.createElement('span'); s.className = 'wname mono'; s.textContent = w.name; s.title = 'Worker name the miner logs in with'; td.appendChild(s); }
+      if (w.dupOf && w.dupOf.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'same phone as ' + w.dupOf.join(', '); s.title = 'Same Android ID: probably one phone under two names. Remove the old one.'; td.appendChild(s); }
+      else if (w.sameName && w.sameName.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'name also used by ' + w.sameName.length + ' other'; s.title = SAME_NAME(w); td.appendChild(s); }
+      const col = seriesColorFor(w.name);
+      if (col) { const k = document.createElement('i'); k.className = 'key'; k.style.background = col; td.appendChild(k); }
+      if (w.minersTwice) {
+        const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'miner ×' + w.minersTwice;
+        s.title = MINER_TWICE(w); td.appendChild(s);
+      }
+      break;
+    }
+    case 'tags': cell(tr, tagChips(w)); break;
+    case 'make': cell(tr, w.make); break;
+    case 'model': {
+      const td = cell(tr, w.marketName || w.model);
+      if (w.marketName && w.model && w.marketName !== w.model) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = ' ' + w.model; td.appendChild(s); }
+      break;
+    }
+    case 'root': {
+      const r = ROOT[w.root];
+      const td = cell(tr, r ? dot(r[0], r[1] + (w.root !== 'no' && w.rootKind && w.rootKind !== 'su' ? ' · ' + w.rootKind : ''), 'status rootb') : null);
+      if (r) td.title = r[2];
+      break;
+    }
+    case 'access': cell(tr, accessBadges(w)); break;
+    case 'setup': { const td = cell(tr, farmBadge(w)); td.title = farmTitle(w); break; }
+    case 'storage': cell(tr, w.dataFreeMB ? (w.dataFreeMB / 1024).toFixed(1) + ' GB' : null, 'num'); break;
+    case 'minerver': { const b = minerBadge(w); const td = cell(tr, b ? b.el : null); if (b) td.title = b.title; break; }
+    case 'termux': cell(tr, w.termux); break;
+    case 'info': {
+      const td = cell(tr, w.invTs ? fmtAgo(w.invTs, now) : null, 'num');
+      if (w.invError) { td.title = 'Last read failed: ' + w.invError; td.style.color = css('--serious'); }
+      break;
+    }
+    case 'notes': { const td = cell(tr, w.notes || null); td.style.maxWidth = '220px'; td.style.overflow = 'hidden'; td.style.textOverflow = 'ellipsis'; td.title = w.notes || ''; break; }
+    case 'soc': cell(tr, w.soc); break;
+    case 'os': cell(tr, w.os); break;
+    case 'kernel': cell(tr, w.kernel); break;
+    case 'arch': cell(tr, w.arch); break;
+    case 'cores': cell(tr, w.cores, 'num'); break;
+    case 'freq': cell(tr, w.cpuFreq ? fmtInt(w.cpuFreq) : null, 'num'); break;
+    case 'ram': cell(tr, w.ramMB ? (w.ramMB / 1024).toFixed(1) + ' GB' : null, 'num'); break;
+    case 'temp': {
+      const lv = tempLevel(w.cpuTemp);
+      const td = cell(tr, lv ? dot(lv[0], w.cpuTemp.toFixed(0) + ' °C', 'temp') : '—', 'num');
+      td.title = w.cpuTemp !== null && w.cpuTemp !== undefined ? 'From ' + (w.cpuTempSrc || '?') : CPU_TEMP_WHY(w);
+      break;
+    }
+    case 'heat': {
+      const td = cell(tr, w.heat ? dot(HEAT_LEVEL[w.heat.level], heatText(w.heat), 'temp') : '—', 'num');
+      td.title = heatTitle(w);
+      break;
+    }
+    case 'power': {
+      const td = cell(tr, w.powerWarn ? dot(POWER_LEVEL[w.powerWarn.level], powerText(w.powerWarn), 'temp') : '—', 'num');
+      td.title = powerTitle(w, now);
+      break;
+    }
+    case 'charger': {
+      const ch = w.charger;
+      const td = cell(tr, !ch ? '—' : ch.code === 2 ? dot('--serious', chargerText(ch), 'temp') : chargerText(ch), 'num');
+      td.title = chargerTitle(w);
+      break;
+    }
+    case 'contacts': {
+      const td = cell(tr, w.contacts ? contactsText(w.contacts) : '—', 'num');
+      td.title = contactsTitle(w);
+      break;
+    }
+    case 'battery': {
+      const parts = [];
+      if (w.batteryTemp !== null && w.batteryTemp !== undefined) parts.push(w.batteryTemp.toFixed(1) + ' °C');
+      if (w.batteryLevel !== null && w.batteryLevel !== undefined) parts.push(Math.round(w.batteryLevel) + '%' + (/^(charging|full)$/i.test(w.charging || '') ? ' ⚡' : ''));
+      const td = cell(tr, w.noBattery ? 'none' : parts.length ? parts.join(' · ') : null, 'num');
+      if (w.noBattery) td.title = 'The phone finds no battery sensor' + (w.batteryMv >= 3000 ? '. ' + (w.batteryMv / 1000).toFixed(2) + ' V on the battery contacts.' : '.');
+      break;
+    }
+    case 'load': cell(tr, w.load !== null && w.load !== undefined ? w.load.toFixed(2) : null, 'num'); break;
+    case 'hash': if (state.metric === 'rep') repCell(tr, w); else poolSideCell(tr, w); break;
+    case 'other': if (state.metric === 'rep') poolSideCell(tr, w); else repCell(tr, w); break;
+    case 'perCore': cell(tr, fmtH(c.val(w)), 'num'); break;
+    case 'threads': cell(tr, w.threads ? w.threads.length : null, 'num'); break;
+    case 'shares': cell(tr, fmtInt(w.accepted), 'num'); break;
+    case 'rej': {
+      const v = c.val(w);
+      const td = cell(tr, v === null ? null : (v * 100).toFixed(1) + '%', 'num');
+      td.title = rejectExplain(w.rejected1h, w.rejCauses1h, w.rejReasons) +
+        '\nAll-time: ' + fmtInt(w.rejected) + ' rejected of ' + fmtInt(w.accepted + w.rejected) + (w.accepted + w.rejected ? ' (' + (100 * w.rejected / (w.accepted + w.rejected)).toFixed(1) + '%)' : '');
+      if (v !== null && v >= 0.05) td.style.color = css('--critical');
+      break;
+    }
+    case 'minerShares': cell(tr, w.minerAccepted !== null && w.minerAccepted !== undefined ? fmtInt(w.minerAccepted) + ' / ' + fmtInt(w.minerRejected) : null, 'num'); break;
+    case 'software': cell(tr, w.software); break;
+    case 'ping': cell(tr, w.ping, 'num'); break;
+    case 'ip': cell(tr, w.ip); break;
+    case 'address': cell(tr, w.address); break;
+    case 'uptime': cell(tr, w.status === 'offline' ? null : fmtDur(c.val(w)), 'num'); break;
+    case 'lastShare': cell(tr, w.lastShare ? fmtAgo(w.lastShare, now) : null, 'num'); break;
+    case 'firstSeen': cell(tr, w.firstSeen ? new Date(w.firstSeen).toLocaleDateString() : null, 'num'); break;
+    case 'action': {
+      const td = cell(tr, '');
+      const db = document.createElement('button'); db.className = 'sshbtn'; db.textContent = 'Details';
+      db.title = 'Device details and actions'; db.addEventListener('click', () => openDrawer(w.name));
+      td.appendChild(db);
+      if (screenOn(w)) {
+        const b = document.createElement('button'); b.className = 'sshbtn'; b.textContent = 'Screen';
+        b.title = 'See and use the screen of ' + dname(w); b.addEventListener('click', () => openScreen(w));
+        td.appendChild(b);
+      }
+      if (state.ssh && state.ssh.enabled) {
+        const b = document.createElement('button'); b.className = 'sshbtn'; b.textContent = 'Run';
+        b.title = 'Run a command on ' + w.name;
+        b.addEventListener('click', () => sshPick('d:' + w.name));
+        td.appendChild(b);
+      }
+      if ((w.status === 'offline' || w.status === 'idle') && (!state.demo || w.manual)) {
+        const b = document.createElement('button'); b.className = 'forget'; b.textContent = w.manual ? 'Remove' : 'Forget';
+        b.title = w.manual ? 'Remove this device you added by hand' : 'Remove this device from the dashboard';
+        b.addEventListener('click', () => { if (!w.manual || confirm('Remove ' + w.name + ' (' + w.ip + ')?')) forget(w.name); });
+        td.appendChild(b);
+      }
+      break;
+    }
   }
 }
 function renderTable() {
@@ -801,131 +1266,7 @@ function renderTable() {
     const tr = document.createElement('tr');
     if (w.status === 'offline' || w.status === 'idle') tr.className = 'offline';
     for (const c of cols) {
-      switch (c.key) {
-        case 'plot': {
-          const td = cell(tr, '');
-          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = state.plotted.includes(w.name);
-          cb.setAttribute('aria-label', 'Plot ' + w.name);
-          cb.addEventListener('change', () => togglePlot(w.name, cb.checked));
-          td.appendChild(cb);
-          break;
-        }
-        case 'status': {
-          const [v, l] = STATUS[w.status] || STATUS.offline;
-          const td = cell(tr, dot(v, l, 'status'));
-          if (w.status === 'elsewhere') td.title = 'ccminer is running but not connected to this proxy' + (w.minerPoolUrl ? ': it is on ' + w.minerPoolUrl : '') + '. Usually it failed over to its backup pool.';
-          else if (w.status === 'reconnecting') td.title = 'Disconnected less than a minute ago; ccminer normally reconnects within seconds.';
-          else if (w.status === 'stale') td.title = 'No accepted share for ' + fmtDur((state.stats.time - Math.max(w.lastShare || 0, w.connectedSince || 0)) / 1000) +
-            (w.expectedShareSec ? '; this device normally finds one about every ' + fmtDur(w.expectedShareSec) + '. Check ccminer on it.' : '. Check ccminer on it.');
-          else if (w.status === 'online' && w.expectedShareSec) td.title = 'Finds a share about every ' + fmtDur(w.expectedShareSec) + ' on average (it varies a lot)';
-          else if (w.status === 'idle') td.title = 'Switched on (it answers on ADB or SSH), but not mining through this proxy.';
-          else if (w.status === 'offline') td.title = 'No answer on ADB, SSH or the ccminer API' + (w.lastSeen ? ' · last seen ' + fmtAgo(w.lastSeen, state.stats.time) : '');
-          break;
-        }
-        case 'name': {
-          const td = cell(tr, '', 'name');
-          const nb = document.createElement('button'); nb.className = 'namebtn'; nb.textContent = w.name; nb.title = 'Details and actions for ' + w.name;
-          nb.addEventListener('click', () => openDrawer(w.name));
-          td.appendChild(nb);
-          if (w.dupOf && w.dupOf.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'same phone as ' + w.dupOf.join(', '); s.title = 'Same Android ID: probably one phone under two names. Remove the old one.'; td.appendChild(s); }
-          else if (w.sameName && w.sameName.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'name also used by ' + w.sameName.length + ' other'; s.title = SAME_NAME(w); td.appendChild(s); }
-          const col = seriesColorFor(w.name);
-          if (col) { const k = document.createElement('i'); k.className = 'key'; k.style.background = col; td.appendChild(k); }
-          if (w.minersTwice) {
-            const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'miner ×' + w.minersTwice;
-            s.title = MINER_TWICE(w); td.appendChild(s);
-          }
-          break;
-        }
-        case 'group': {
-          const td = cell(tr, '');
-          td.appendChild(groupSelect(w.group, (g) => groupAction('assign', { workers: [w.name], group: g }), 'Group for ' + w.name));
-          break;
-        }
-        case 'make': cell(tr, w.make); break;
-        case 'model': {
-          const td = cell(tr, w.marketName || w.model);
-          if (w.marketName && w.model && w.marketName !== w.model) { const s = document.createElement('span'); s.className = 'dim'; s.textContent = ' ' + w.model; td.appendChild(s); }
-          break;
-        }
-        case 'root': {
-          const r = ROOT[w.root];
-          const td = cell(tr, r ? dot(r[0], r[1] + (w.root !== 'no' && w.rootKind && w.rootKind !== 'su' ? ' · ' + w.rootKind : ''), 'status rootb') : null);
-          if (r) td.title = r[2];
-          break;
-        }
-        case 'access': cell(tr, accessBadges(w)); break;
-        case 'storage': cell(tr, w.dataFreeMB ? (w.dataFreeMB / 1024).toFixed(1) + ' GB' : null, 'num'); break;
-        case 'minerver': { const b = minerBadge(w); const td = cell(tr, b ? b.el : null); if (b) td.title = b.title; break; }
-        case 'termux': cell(tr, w.termux); break;
-        case 'userland': cell(tr, w.userland); break;
-        case 'info': {
-          const td = cell(tr, w.invTs ? fmtAgo(w.invTs, now) : null, 'num');
-          if (w.invError) { td.title = 'Last read failed: ' + w.invError; td.style.color = css('--serious'); }
-          break;
-        }
-        case 'notes': { const td = cell(tr, w.notes || null); td.style.maxWidth = '220px'; td.style.overflow = 'hidden'; td.style.textOverflow = 'ellipsis'; td.title = w.notes || ''; break; }
-        case 'soc': cell(tr, w.soc); break;
-        case 'os': cell(tr, w.os); break;
-        case 'kernel': cell(tr, w.kernel); break;
-        case 'arch': cell(tr, w.arch); break;
-        case 'cores': cell(tr, w.cores, 'num'); break;
-        case 'freq': cell(tr, w.cpuFreq ? fmtInt(w.cpuFreq) : null, 'num'); break;
-        case 'ram': cell(tr, w.ramMB ? (w.ramMB / 1024).toFixed(1) + ' GB' : null, 'num'); break;
-        case 'temp': {
-          const lv = tempLevel(w.cpuTemp);
-          const td = cell(tr, lv ? dot(lv[0], w.cpuTemp.toFixed(0) + ' °C', 'temp') : '—', 'num');
-          td.title = w.cpuTemp !== null && w.cpuTemp !== undefined ? 'From ' + (w.cpuTempSrc || '?') : CPU_TEMP_WHY(w);
-          break;
-        }
-        case 'battery': {
-          const parts = [];
-          if (w.batteryTemp !== null && w.batteryTemp !== undefined) parts.push(w.batteryTemp.toFixed(1) + ' °C');
-          if (w.batteryLevel !== null && w.batteryLevel !== undefined) parts.push(Math.round(w.batteryLevel) + '%' + (/^(charging|full)$/i.test(w.charging || '') ? ' ⚡' : ''));
-          cell(tr, parts.length ? parts.join(' · ') : null, 'num'); break;
-        }
-        case 'load': cell(tr, w.load !== null && w.load !== undefined ? w.load.toFixed(2) : null, 'num'); break;
-        case 'hash': if (state.metric === 'rep') repCell(tr, w); else poolSideCell(tr, w); break;
-        case 'other': if (state.metric === 'rep') poolSideCell(tr, w); else repCell(tr, w); break;
-        case 'perCore': cell(tr, fmtH(c.val(w)), 'num'); break;
-        case 'threads': cell(tr, w.threads ? w.threads.length : null, 'num'); break;
-        case 'shares': cell(tr, fmtInt(w.accepted), 'num'); break;
-        case 'rej': {
-          const v = c.val(w);
-          const td = cell(tr, v === null ? null : (v * 100).toFixed(1) + '%', 'num');
-          td.title = rejectExplain(w.rejected1h, w.rejCauses1h, w.rejReasons) +
-            '\nAll-time: ' + fmtInt(w.rejected) + ' rejected of ' + fmtInt(w.accepted + w.rejected) + (w.accepted + w.rejected ? ' (' + (100 * w.rejected / (w.accepted + w.rejected)).toFixed(1) + '%)' : '');
-          if (v !== null && v >= 0.05) td.style.color = css('--critical');
-          break;
-        }
-        case 'minerShares': cell(tr, w.minerAccepted !== null && w.minerAccepted !== undefined ? fmtInt(w.minerAccepted) + ' / ' + fmtInt(w.minerRejected) : null, 'num'); break;
-        case 'software': cell(tr, w.software); break;
-        case 'ping': cell(tr, w.ping, 'num'); break;
-        case 'ip': cell(tr, w.ip); break;
-        case 'address': cell(tr, w.address); break;
-        case 'uptime': cell(tr, w.status === 'offline' ? null : fmtDur(c.val(w)), 'num'); break;
-        case 'lastShare': cell(tr, w.lastShare ? fmtAgo(w.lastShare, now) : null, 'num'); break;
-        case 'firstSeen': cell(tr, w.firstSeen ? new Date(w.firstSeen).toLocaleDateString() : null, 'num'); break;
-        case 'action': {
-          const td = cell(tr, '');
-          const db = document.createElement('button'); db.className = 'sshbtn'; db.textContent = 'Details';
-          db.title = 'Device details and actions'; db.addEventListener('click', () => openDrawer(w.name));
-          td.appendChild(db);
-          if (state.ssh && state.ssh.enabled) {
-            const b = document.createElement('button'); b.className = 'sshbtn'; b.textContent = 'Run';
-            b.title = 'Run a command on ' + w.name;
-            b.addEventListener('click', () => sshPick('d:' + w.name));
-            td.appendChild(b);
-          }
-          if ((w.status === 'offline' || w.status === 'idle') && (!state.demo || w.manual)) {
-            const b = document.createElement('button'); b.className = 'forget'; b.textContent = w.manual ? 'Remove' : 'Forget';
-            b.title = w.manual ? 'Remove this device you added by hand' : 'Remove this device from the dashboard';
-            b.addEventListener('click', () => { if (!w.manual || confirm('Remove ' + w.name + ' (' + w.ip + ')?')) forget(w.name); });
-            td.appendChild(b);
-          }
-          break;
-        }
-      }
+      if (COMBINED[c.key]) combinedCell(tr, c, w, now); else drawCell(tr, c, w, now);
     }
     tb.appendChild(tr);
   }
@@ -942,7 +1283,7 @@ function renderColMenu() {
   const hint = document.createElement('div'); hint.className = 'col-hint'; hint.textContent = 'Tick to show · arrows or drag a header to move';
   p.appendChild(hint);
   const cols = orderedCols().filter(c => c.key !== PINNED_FIRST && c.key !== PINNED_LAST);
-  cols.forEach((c, i) => {
+  const rowsInto = (box, list) => list.forEach((c, i) => {
     const row = document.createElement('div'); row.className = 'col-row';
     const l = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.fixed || !state.hiddenCols.includes(c.key);
@@ -954,119 +1295,170 @@ function renderColMenu() {
     l.appendChild(cb); l.appendChild(document.createTextNode(c.label));
     const up = document.createElement('button'); up.className = 'linkbtn'; up.textContent = '↑'; up.disabled = i === 0;
     up.setAttribute('aria-label', 'Move ' + c.label + ' left');
-    up.addEventListener('click', (e) => { e.stopPropagation(); moveCol(c.key, cols[i - 1].key, false); });
-    const dn = document.createElement('button'); dn.className = 'linkbtn'; dn.textContent = '↓'; dn.disabled = i === cols.length - 1;
+    up.addEventListener('click', (e) => { e.stopPropagation(); moveCol(c.key, list[i - 1].key, false); });
+    const dn = document.createElement('button'); dn.className = 'linkbtn'; dn.textContent = '↓'; dn.disabled = i === list.length - 1;
     dn.setAttribute('aria-label', 'Move ' + c.label + ' right');
-    dn.addEventListener('click', (e) => { e.stopPropagation(); moveCol(c.key, cols[i + 1].key, true); });
+    dn.addEventListener('click', (e) => { e.stopPropagation(); moveCol(c.key, list[i + 1].key, true); });
     row.append(l, up, dn);
-    p.appendChild(row);
+    box.appendChild(row);
   });
+  rowsInto(p, cols.filter(c => !PARTS.includes(c.key)));
+  const sep = document.createElement('details'); sep.className = 'col-sep'; sep.open = !!state.partColsOpen;
+  sep.addEventListener('toggle', () => { state.partColsOpen = sep.open; });
+  const sum = document.createElement('summary'); sum.textContent = 'Parts of the combined columns, on their own'; sep.appendChild(sum);
+  rowsInto(sep, cols.filter(c => PARTS.includes(c.key)));
+  p.appendChild(sep);
   const reset = document.createElement('button'); reset.className = 'btn small'; reset.textContent = 'Reset order';
   reset.style.marginTop = '6px';
   reset.addEventListener('click', (e) => { e.stopPropagation(); state.colOrder = null; store.set('colOrder', null); renderTable(); renderColMenu(); });
   p.appendChild(reset);
 }
 
-// ---------- groups ----------
-function groupSelect(current, onPick, label) {
-  const sel = document.createElement('select');
-  sel.className = 'gsel' + (current ? '' : ' none');
-  sel.setAttribute('aria-label', label);
-  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); return o; };
-  add('', '—');
-  for (const n of groupNames()) add(n, n);
-  add(NEW_GROUP, 'New group…');
-  sel.value = current || '';
-  sel.addEventListener('change', () => {
-    let v = sel.value;
-    if (v === NEW_GROUP) {
-      v = (prompt('Name of the new group:') || '').trim();
-      if (!v) { sel.value = current || ''; return; }
-    }
-    onPick(v || null);
-  });
+// ---------- tags ----------
+function tagChips(w) {
+  const box = document.createElement('span'); box.className = 'tags';
+  for (const t of tagsOf(w)) {
+    const on = $('fTag').value === t;
+    const b = document.createElement('button'); b.className = 'tagchip' + (on ? ' on' : ''); b.textContent = t;
+    b.title = on ? 'Show all devices again' : 'Show only devices tagged "' + t + '"';
+    b.addEventListener('click', () => pickTagFilter(on ? '' : t));
+    box.appendChild(b);
+  }
+  const add = document.createElement('button'); add.className = 'tagadd'; add.textContent = '+'; add.title = 'Add or remove tags';
+  add.setAttribute('aria-label', 'Tags of ' + dname(w));
+  add.addEventListener('click', (e) => { e.stopPropagation(); openTagPop(w.name, add); });
+  box.appendChild(add);
+  return box;
+}
+// a small list of all tags to tick for one device
+function openTagPop(name, anchor) {
+  closeTagPop();
+  const p = document.createElement('div'); p.className = 'tagpop'; p.id = 'tagPop'; p.dataset.worker = name;
+  p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Tags of ' + name);
+  document.body.appendChild(p);
+  renderTagPop();
+  // the details panel doesn't scroll with the page, the table does
+  const r = anchor.getBoundingClientRect(), fixed = $('drawer').contains(anchor), dx = fixed ? 0 : window.scrollX, dy = fixed ? 0 : window.scrollY;
+  const top = r.bottom + 4 + p.offsetHeight > window.innerHeight ? Math.max(8, r.top - 4 - p.offsetHeight) : r.bottom + 4;
+  p.style.position = fixed ? 'fixed' : 'absolute';
+  p.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - p.offsetWidth - 8)) + dx + 'px';
+  p.style.top = top + dy + 'px';
+}
+function closeTagPop() { const p = $('tagPop'); if (p) p.remove(); }
+function renderTagPop() {
+  const p = $('tagPop'); if (!p) return;
+  const name = p.dataset.worker, w = state.stats.workers.find(x => x.name === name);
+  if (!w) { closeTagPop(); return; }
+  p.textContent = '';
+  for (const t of tagNames()) {
+    const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = tagsOf(w).includes(t);
+    cb.addEventListener('change', () => tagAction(cb.checked ? 'add' : 'remove', { workers: [name], tag: t }));
+    l.append(cb, t); p.appendChild(l);
+  }
+  const f = document.createElement('form'), inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'New tag'; inp.setAttribute('aria-label', 'New tag');
+  const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Add';
+  f.append(inp, go);
+  f.addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t) tagAction('add', { workers: [name], tag: t }); });
+  p.appendChild(f);
+}
+document.addEventListener('click', (e) => { const p = $('tagPop'); if (p && !p.contains(e.target) && document.contains(e.target)) closeTagPop(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('tagPop')) { closeTagPop(); e.stopImmediatePropagation(); } });
+// a tag from a <select> with "New tag…" in it: null = none, false = cancelled
+function askTag(v) {
+  if (v !== NEW_TAG) return v || null;
+  return (prompt('Name of the new tag:') || '').trim() || false;
+}
+function tagSelect(none, label) {
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', label);
+  for (const [v, t] of [...(none ? [['', none]] : []), ...tagNames().map(n => [n, n]), [NEW_TAG, 'New tag…']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
   return sel;
 }
-async function groupAction(action, body) {
+async function tagAction(action, body) {
   if (state.demo) {
-    Demo.groupAction(action, body);
+    Demo.tagAction(action, body);
   } else {
     try {
-      const r = await fetch('api/groups/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify(body) });
+      const r = await fetch('api/tags/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || j.ok === false) { alert('Could not change groups: ' + (j.error || r.status)); }
+      if (!r.ok || j.ok === false) { alert('Could not change the tags: ' + (j.error || r.status)); }
     } catch (e) { alert('Proxy unreachable'); }
   }
-  // keep plotted lines and the group filter pointing at renamed / deleted groups
+  // keep plotted lines and the tag filter pointing at renamed / deleted tags
   if (action === 'rename' && body.to) {
-    state.plotted = Array.from(new Set(state.plotted.map(n => n === 'g:' + body.from ? 'g:' + body.to.trim() : n)));
-    if ($('fGroup').value === body.from) { $('fGroup').dataset.sig = ''; state.pendingGroupFilter = body.to.trim(); }
+    state.plotted = Array.from(new Set(state.plotted.map(n => n === 't:' + body.from ? 't:' + body.to.trim() : n)));
+    if ($('fTag').value === body.from) { $('fTag').dataset.sig = ''; state.pendingTagFilter = body.to.trim(); }
   }
   if (action === 'delete') {
-    state.plotted = state.plotted.filter(n => n !== 'g:' + body.name);
-    if ($('fGroup').value === body.name) $('fGroup').value = '';
+    state.plotted = state.plotted.filter(n => n !== 't:' + body.name);
+    if ($('fTag').value === body.name) $('fTag').value = '';
   }
   store.set('plotted', state.plotted);
   await loadStats(true);
-  if ($('groupmenu').classList.contains('open')) renderGroupPanel();
+  renderTagPop();
+  if ($('tagmenu').classList.contains('open')) renderTagPanel();
 }
-function groupTotals() {
-  const by = new Map(groupNames().map(n => [n, { devices: 0, online: 0, hash: 0 }]));
-  for (const w of state.stats.workers) {
-    if (!w.group || !by.has(w.group)) continue;
-    const g = by.get(w.group);
+function tagTotals() {
+  const by = new Map(tagNames().map(n => [n, { devices: 0, online: 0, hash: 0 }]));
+  for (const w of state.stats.workers) for (const t of tagsOf(w)) {
+    const g = by.get(t); if (!g) continue;
     g.devices++;
     if (w.status === 'online' || w.status === 'stale' || w.status === 'reconnecting') g.online++;
     if (w.viaProxy !== false) g.hash += hashOf(w) || 0;   // only what mines through the proxy
   }
   return by;
 }
-function renderGroupPanel() {
-  const p = $('groupPanel'); p.textContent = '';
+function renderTagPanel() {
+  const p = $('tagPanel'); p.textContent = '';
   if (!state.stats) return;
   const shown = filtered();
-  // bulk move
+  // tag or untag many at once
+  const what = shown.length + ' device' + (shown.length === 1 ? '' : 's');
   const mv = document.createElement('div'); mv.className = 'gp-move';
-  mv.appendChild(document.createTextNode('Move the ' + shown.length + ' device' + (shown.length === 1 ? '' : 's') + (filterActive(filters()) ? ' shown' : '') + ' to'));
-  const target = document.createElement('select');
-  target.setAttribute('aria-label', 'Target group');
-  for (const [v, t] of [['', 'No group'], ...groupNames().map(n => [n, n]), [NEW_GROUP, 'New group…']]) {
-    const o = document.createElement('option'); o.value = v; o.textContent = t; target.appendChild(o);
-  }
-  if (groupNames().length) target.value = groupNames()[0];
-  const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Move';
-  go.disabled = shown.length === 0;
-  go.addEventListener('click', () => {
-    let g = target.value;
-    if (g === NEW_GROUP) { g = (prompt('Name of the new group:') || '').trim(); if (!g) return; }
-    const what = shown.length + ' device' + (shown.length === 1 ? '' : 's');
-    if (!confirm(g ? 'Move ' + what + ' to "' + g + '"?' : 'Remove ' + what + ' from their groups?')) return;
-    groupAction('assign', { workers: shown.map(w => w.name), group: g || null });
-  });
-  mv.append(target, go);
+  mv.appendChild(document.createTextNode('The ' + what + (filterActive(filters()) ? ' shown' : '') + ':'));
+  const target = tagSelect(null, 'Tag');
+  const bulk = (label, on) => {
+    const b = document.createElement('button'); b.className = 'btn small'; b.textContent = label; b.disabled = shown.length === 0;
+    b.addEventListener('click', () => {
+      if (!on && target.value === NEW_TAG) return;
+      const t = askTag(target.value); if (!t) return;
+      if (confirm(on ? 'Tag ' + what + ' with "' + t + '"? Their other tags stay.' : 'Remove the tag "' + t + '" from ' + what + '?')) tagAction(on ? 'add' : 'remove', { workers: shown.map(w => w.name), tag: t });
+    });
+    return b;
+  };
+  mv.append(target, bulk('Add tag', true), bulk('Remove tag', false));
   p.appendChild(mv);
-  // groups list
-  const totals = groupTotals();
+  // list of tags
+  const totals = tagTotals();
   if (totals.size === 0) {
     const e = document.createElement('div'); e.className = 'gp-empty';
-    e.textContent = 'No groups yet. Pick "New group…" in a device\'s Group column, or filter the table and move the shown devices here.';
+    e.textContent = 'No tags yet. Press + in a device\'s Tags column, or filter the table and tag the devices shown here.';
     p.appendChild(e);
     return;
   }
   for (const [name, g] of totals) {
     const row = document.createElement('div'); row.className = 'gp-row';
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = state.plotted.includes('g:' + name);
-    cb.title = 'Plot this group\'s total'; cb.setAttribute('aria-label', 'Plot group ' + name);
-    cb.addEventListener('change', () => togglePlot('g:' + name, cb.checked));
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = state.plotted.includes('t:' + name);
+    cb.title = 'Plot this tag\'s total'; cb.setAttribute('aria-label', 'Plot tag ' + name);
+    cb.addEventListener('change', () => togglePlot('t:' + name, cb.checked));
     const nm = document.createElement('span'); nm.className = 'gname'; nm.textContent = name; nm.title = name;
     const act = document.createElement('span'); act.className = 'gact';
     const show = document.createElement('button'); show.className = 'linkbtn'; show.textContent = 'Show';
-    show.addEventListener('click', () => { $('fGroup').value = name; $('groupmenu').classList.remove('open'); renderTable(); renderChart(); });
+    show.addEventListener('click', () => { $('tagmenu').classList.remove('open'); pickTagFilter(name); });
     const ren = document.createElement('button'); ren.className = 'linkbtn'; ren.textContent = 'Rename';
-    ren.addEventListener('click', () => { const to = (prompt('Rename group "' + name + '" to:', name) || '').trim(); if (to && to !== name) groupAction('rename', { from: name, to }); });
+    ren.addEventListener('click', () => { const to = (prompt('Rename tag "' + name + '" to:', name) || '').trim(); if (to && to !== name) tagAction('rename', { from: name, to }); });
     const del = document.createElement('button'); del.className = 'linkbtn'; del.textContent = 'Delete';
-    del.addEventListener('click', () => { if (confirm('Delete group "' + name + '"? Its ' + g.devices + ' device(s) stay, just without a group.')) groupAction('delete', { name }); });
-    act.append(show, ren, del);
+    del.addEventListener('click', () => { if (confirm('Delete tag "' + name + '"? Its ' + g.devices + ' device(s) stay, just without this tag.')) tagAction('delete', { name }); });
+    const members = withTag(name);
+    const finding = members.some(w => w.findUntil);
+    const fnd = document.createElement('button'); fnd.className = 'linkbtn'; fnd.textContent = finding ? 'Stop find' : 'Find';
+    fnd.title = 'Find me on every phone with this tag (LED, torch, vibration, sound as set in the farm profile)';
+    fnd.addEventListener('click', async () => {
+      const r = await regAction('farm/find', { workers: members.map(w => w.name), on: !finding });
+      const bad = (r.results || []).filter(x => !x.ok);
+      if (!r.ok || bad.length) alert((r.error || '') + (bad.length ? 'Not reached: ' + bad.map(x => x.name + ' (' + x.error + ')').join(', ') : ''));
+      await loadStats(true); renderTagPanel();
+    });
+    act.append(show, fnd, ren, del);
     const meta = document.createElement('span'); meta.className = 'gmeta';
     meta.textContent = g.online + ' / ' + g.devices + ' online · ' + fmtH(g.hash) + (state.metric === 'rep' ? ' reported' : ' pool-side');
     row.append(cb, nm, act, meta);
@@ -1099,23 +1491,19 @@ function renderAddPanel(result) {
   ta.value = state.addDraft || '';
   ta.addEventListener('input', () => { state.addDraft = ta.value; });
   const row = document.createElement('div'); row.className = 'row';
-  row.appendChild(document.createTextNode('Group'));
-  const gsel = document.createElement('select'); gsel.setAttribute('aria-label', 'Group for the new devices');
-  for (const [v, t] of [['', 'No group'], ...groupNames().map(n => [n, n]), [NEW_GROUP, 'New group…']]) {
-    const o = document.createElement('option'); o.value = v; o.textContent = t; gsel.appendChild(o);
-  }
+  row.appendChild(document.createTextNode('Tag'));
+  const tsel = tagSelect('No tag', 'Tag for the new devices');
   const spacer = document.createElement('span'); spacer.className = 'spacer';
   const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Add';
   go.addEventListener('click', async () => {
     const devices = parseDeviceLines(ta.value);
     if (!devices.length) { ta.focus(); return; }
-    let group = gsel.value;
-    if (group === NEW_GROUP) { group = (prompt('Name of the new group:') || '').trim(); if (!group) return; }
+    const tag = askTag(tsel.value); if (tag === false) return;
     let res;
-    if (state.demo) res = Demo.addDevices(devices, group || null);
+    if (state.demo) res = Demo.addDevices(devices, tag);
     else {
       try {
-        const r = await fetch('api/devices/add', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify({ devices: devices.map(d => ({ name: d.name, ip: d.ip })), group: group || null }) });
+        const r = await fetch('api/devices/add', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify({ devices: devices.map(d => ({ name: d.name, ip: d.ip })), tag }) });
         res = await r.json().catch(() => ({ ok: false, error: r.status }));
       } catch (e) { res = { ok: false, error: 'proxy unreachable' }; }
     }
@@ -1125,7 +1513,7 @@ function renderAddPanel(result) {
     await loadStats(true);
     renderAddPanel(res);
   });
-  row.append(gsel, spacer, go);
+  row.append(tsel, spacer, go);
   f.append(help, ta, row);
   if (result) {
     const r = document.createElement('div'); r.className = 'result';
@@ -1142,16 +1530,16 @@ function renderAddPanel(result) {
 $('addBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   const open = !$('addmenu').classList.contains('open');
-  $('colmenu').classList.remove('open'); $('groupmenu').classList.remove('open'); $('findmenu').classList.remove('open');
+  $('colmenu').classList.remove('open'); $('tagmenu').classList.remove('open'); $('findmenu').classList.remove('open');
   $('addmenu').classList.toggle('open', open);
   if (open) { renderAddPanel(); $('addText').focus(); }
 });
 
 function togglePlot(name, on) {
-  state.plotted = on ? Array.from(new Set(state.plotted.concat(name))).slice(-6) : state.plotted.filter(n => n !== name);
+  state.plotted = on ? Array.from(new Set(state.plotted.concat(name))) : state.plotted.filter(n => n !== name);
   store.set('plotted', state.plotted);
   renderTable(); renderChart();
-  if ($('groupmenu').classList.contains('open')) renderGroupPanel();
+  if ($('tagmenu').classList.contains('open')) renderTagPanel();
 }
 
 // ---------- chart ----------
@@ -1178,11 +1566,10 @@ function chartSeries() {
     out.push({ name: 'Filtered (' + names.size + ')', color: css('--s2'), values: vals, width: 2 });
   }
   state.plotted.forEach((n, i) => {
-    const color = css(SERIES[(i + 2) % SERIES.length]);
-    if (n.startsWith('g:')) {
-      const g = n.slice(2);
-      const members = state.stats ? state.stats.workers.filter(w => w.group === g).map(w => w.name) : [];
-      out.push({ name: g + ' (group, ' + members.length + ')', color, values: sumSeries(h, members), width: 2 });
+    const color = plotColor(i);
+    if (n.startsWith('t:')) {
+      const t = n.slice(2), members = withTag(t).map(w => w.name);
+      out.push({ name: t + ' (tag, ' + members.length + ')', color, values: sumSeries(h, members), width: 2 });
     } else {
       out.push({ name: n, color, values: h.workers[n] || h.t.map(() => null), width: 1.5 });
     }
@@ -1227,10 +1614,13 @@ function renderChart() {
   box.querySelectorAll('.empty').forEach(e => e.remove());
   const series = chartSeries();
   const legend = $('legend'); legend.textContent = '';
-  for (const s of series) {
+  const many = series.length > MANY_LINES;
+  let highlight = () => {}; // set once the lines are drawn
+  series.forEach((s, k) => {
     const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = s.color; i.style.height = s.width > 2 ? '3px' : '2px';
     sp.appendChild(i); sp.appendChild(document.createTextNode(s.name)); legend.appendChild(sp);
-  }
+    if (many) { sp.addEventListener('pointerenter', () => highlight(k)); sp.addEventListener('pointerleave', () => highlight(-1)); }
+  });
   const h = state.history;
   // the x axis always spans the whole selected range, ending now
   const t1 = h && h.now ? h.now : Date.now();
@@ -1271,7 +1661,9 @@ function renderChart() {
     tx.textContent = fmtTime(t, tt.step);
   }
   // lines, drawn back to front so "All devices" stays on top
-  for (const s of series.slice().reverse()) {
+  const paths = [];
+  for (let k = series.length - 1; k >= 0; k--) {
+    const s = series[k];
     let d = '', pen = false, segLen = 0, prevT = null;
     const endSeg = () => { if (segLen === 1) d += 'l0.01,0'; segLen = 0; }; // lone point -> round dot
     s.values.forEach((v, i) => {
@@ -1281,16 +1673,24 @@ function renderChart() {
       d += (pen ? 'L' : 'M') + x(t).toFixed(1) + ',' + y(v).toFixed(1); pen = true; segLen++; prevT = t;
     });
     if (pen) endSeg();
-    if (d) el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    if (d) paths[k] = el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
   }
   // crosshair + tooltip
   const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1, visibility: 'hidden' }, svg);
   const dots = series.map(s => el('circle', { r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2, visibility: 'hidden' }, svg));
+  let hi = -1;
+  highlight = (k) => {
+    if (k === hi) return;
+    hi = k;
+    paths.forEach((p, j) => { p.setAttribute('stroke-opacity', k < 0 || j === k ? 1 : 0.2); p.setAttribute('stroke-width', series[j].width + (j === k ? 1.5 : 0)); });
+    if (k >= 0) { if (paths[k]) svg.insertBefore(paths[k], cross); }
+    else for (let j = paths.length - 1; j >= 0; j--) if (paths[j]) svg.insertBefore(paths[j], cross); // back to the drawing order
+  };
   const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }, svg);
   const tip = $('tip');
   const move = (ev) => {
     const r = svg.getBoundingClientRect();
-    const px = ev.clientX - r.left;
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
     const pt = t0 + (px - m.l) / iw * span;
     let i = 0, best = Infinity;
     h.t.forEach((t, k) => { const dd = Math.abs(t - pt); if (dd < best) { best = dd; i = k; } });
@@ -1302,28 +1702,54 @@ function renderChart() {
     when.textContent = new Date(noData ? pt : h.t[i]).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     tip.appendChild(when);
     if (noData) {
+      highlight(-1);
       dots.forEach(d => d.setAttribute('visibility', 'hidden'));
       const row = document.createElement('div'); row.className = 'row';
       const sp = document.createElement('span'); sp.style.maxWidth = 'none';
       sp.textContent = h.since && pt < h.since ? 'Before recorded history' : 'No data (proxy not running)';
       row.appendChild(sp); tip.appendChild(row);
-    } else series.forEach((s, k) => {
-      const v = s.values[i];
-      if (v === null || v === undefined) { dots[k].setAttribute('visibility', 'hidden'); }
-      else { dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); }
-      const row = document.createElement('div'); row.className = 'row';
-      const ic = document.createElement('i'); ic.style.background = s.color;
-      const b = document.createElement('b'); b.textContent = fmtH(v);
-      const sp = document.createElement('span'); sp.textContent = s.name;
-      row.append(ic, b, sp); tip.appendChild(row);
-    });
+    } else {
+      let near = -1, nd = Infinity;
+      series.forEach((s, k) => {
+        const v = s.values[i], has = v !== null && v !== undefined;
+        if (has) { dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', y(v)); const dd = Math.abs(y(v) - py); if (dd < nd) { nd = dd; near = k; } }
+        dots[k].setAttribute('visibility', has && !many ? 'visible' : 'hidden');
+      });
+      let order = series.map((_, k) => k), cols = 1, more = 0;
+      if (many) {
+        highlight(near);
+        if (near >= 0) dots[near].setAttribute('visibility', 'visible');
+        // highest first, like the lines; if they don't all fit, the ones around the nearest line
+        const val = (k) => series[k].values[i] ?? -1;
+        order.sort((a, b) => val(b) - val(a));
+        const maxCols = Math.max(1, Math.floor((W / 2 - 20) / 250)), room = maxCols * TIP_ROWS;
+        if (order.length > room) {
+          more = order.length - room;
+          const from = Math.max(0, Math.min(more, order.indexOf(near) - Math.floor(room / 2)));
+          order = order.slice(from, from + room);
+        }
+        cols = Math.min(maxCols, Math.ceil(order.length / 12));
+      }
+      const rows = document.createElement('div'); rows.className = cols > 1 ? 'rows cols' : 'rows';
+      if (cols > 1) rows.style.gridTemplateRows = 'repeat(' + Math.ceil(order.length / cols) + ', auto)';
+      for (const k of order) {
+        const s = series[k];
+        const row = document.createElement('div'); row.className = many && k === near ? 'row hi' : 'row';
+        const ic = document.createElement('i'); ic.style.background = s.color;
+        const b = document.createElement('b'); b.textContent = fmtH(s.values[i]);
+        const sp = document.createElement('span'); sp.textContent = s.name;
+        row.append(ic, b, sp); rows.appendChild(row);
+      }
+      tip.appendChild(rows);
+      if (more) { const e = document.createElement('div'); e.className = 'more'; e.textContent = '+ ' + more + ' more'; tip.appendChild(e); }
+    }
     tip.style.display = 'block';
     const tw = tip.offsetWidth;
     tip.style.left = (cx + 14 + tw > W ? cx - 14 - tw : cx + 14) + 'px';
     tip.style.top = Math.max(0, m.t + 4) + 'px';
   };
   hit.addEventListener('pointermove', move);
-  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; highlight(-1); cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
 }
 
 // ---------- pools ----------
@@ -1401,9 +1827,163 @@ function renderPools() {
     ev.appendChild(row);
   }
 }
+// one line while every pool is healthy (active one answering, the others reachable); details on demand
+function renderPoolsLine() {
+  const ps = state.pools, line = $('poolsLine'); if (!ps || !ps.pools) return;
+  const act = ps.pools.find(p => p.index === ps.active);
+  const healthy = ps.pools.every(p => p.index === ps.active ? p.status !== 'down' : p.status === 'up');
+  if (!healthy) state.poolsOpen = true;            // a problem: always show the full card
+  $('poolsCard').classList.toggle('compact', !state.poolsOpen);
+  $('poolsCollapse').hidden = !healthy;
+  line.textContent = '';
+  const h = document.createElement('strong'); h.textContent = 'Pools';
+  line.append(h, dot(healthy ? '--good' : '--critical', (act ? act.name + ' active' : 'no active pool') + ' · ' + ps.pools.length + ' pool' + (ps.pools.length === 1 ? '' : 's') + (healthy ? ', all healthy' : ', a problem') + ' · auto failover ' + (ps.auto ? 'on' : 'off'), 'status'));
+  const sp = document.createElement('span'); sp.className = 'spacer'; line.appendChild(sp);
+  const more = document.createElement('button'); more.className = 'btn small'; more.textContent = 'Details';
+  more.addEventListener('click', () => { state.poolsOpen = true; renderPoolsLine(); });
+  line.appendChild(more);
+}
+$('poolsCollapse').addEventListener('click', () => { state.poolsOpen = false; renderPoolsLine(); });
+
+// ---------- tabs ----------
+function showTab(t) {
+  t = t === 'tools' ? 'tools' : 'overview';
+  state.tab = t;
+  try { localStorage.setItem('vp.tab', t); } catch (e) {}
+  $('tabOverview').hidden = t !== 'overview'; $('tabTools').hidden = t !== 'tools';
+  $('tabBtnOverview').setAttribute('aria-selected', String(t === 'overview'));
+  $('tabBtnTools').setAttribute('aria-selected', String(t === 'tools'));
+  if (t === 'overview' && state.stats) renderChart();
+}
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
+function syncToolsEmpty() { $('toolsEmpty').hidden = !($('sshCard').hidden && $('mvCard').hidden); }
+
+// ---------- GitHub deploy keys the benchmark runners wait for ----------
+function deployKeyUrl(repo) {
+  const m = /github\.com[:\/]([^\/\s]+)\/([^\/\s]+?)(\.git)?$/.exec(String(repo || ''));
+  return m ? 'https://github.com/' + m[1] + '/' + m[2] + '/settings/keys/new' : null;
+}
+function deployKeyTitle(w) { const k = w.farm.deployKey.key, m = / verus-jobs-(\S+)$/.exec(k); return m ? m[1] : w.name; }
+function copyText(text, el) {
+  const done = () => { if (el) { const t = el.textContent; el.textContent = 'Copied'; setTimeout(() => { el.textContent = t; }, 1500); } };
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(done, () => {});
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+}
+// a box with the key(s), Copy, and the GitHub page where deploy keys are added
+function deployKeyBox(ws) {
+  const box = document.createElement('div');
+  const msg = document.createElement('div'); msg.className = 'dr-msg';
+  msg.textContent = ws.length === 1
+    ? 'The benchmark runner waits for GitHub to accept this key. On GitHub: Add deploy key, title ' + deployKeyTitle(ws[0]) + ', paste the key, tick "Allow write access". Then Apply profile starts the runner.'
+    : ws.length + ' runners wait for GitHub to accept their keys. On GitHub add each line as a deploy key: the title is the first word, the key is the rest; tick "Allow write access".';
+  const ta = document.createElement('textarea'); ta.className = 'mono dr-key'; ta.readOnly = true; ta.spellcheck = false;
+  ta.value = ws.length === 1 ? ws[0].farm.deployKey.key : ws.map(w => deployKeyTitle(w) + ' ' + w.farm.deployKey.key).join('\n');
+  if (ws.length > 1) ta.style.height = Math.min(360, 24 + ws.length * 34) + 'px';
+  ta.addEventListener('focus', () => ta.select());
+  const row = document.createElement('div'); row.className = 'dr-actions';
+  const cp = document.createElement('button'); cp.className = 'btn small'; cp.textContent = ws.length === 1 ? 'Copy key' : 'Copy all';
+  cp.addEventListener('click', () => copyText(ta.value, cp)); row.appendChild(cp);
+  if (ws.length === 1) { const ct = document.createElement('button'); ct.className = 'btn small'; ct.textContent = 'Copy title'; ct.addEventListener('click', () => copyText(deployKeyTitle(ws[0]), ct)); row.appendChild(ct); }
+  const url = deployKeyUrl(ws[0].farm.deployKey.repo);
+  if (url) { const a = document.createElement('a'); a.className = 'btn small'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open GitHub deploy keys ↗'; row.appendChild(a); }
+  box.append(msg, ta, row);
+  return box;
+}
+function showDeployKeys() {
+  const ws = (state.stats ? state.stats.workers : []).filter(w => w.farm && w.farm.deployKey);
+  if (!ws.length) return;
+  const dlg = document.createElement('dialog'); dlg.className = 'keys-dlg';
+  const h = document.createElement('h3'); h.textContent = 'Deploy keys waiting for GitHub (' + ws.length + ')';
+  const close = document.createElement('button'); close.className = 'btn small'; close.textContent = 'Close'; close.addEventListener('click', () => dlg.close());
+  dlg.append(h, deployKeyBox(ws), close);
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.appendChild(dlg); dlg.showModal();
+}
+
+// ---------- setup summary strip ----------
+function renderSetupStrip() {
+  const ws = state.stats ? state.stats.workers : [];
+  const c = { sync: 0, drifted: 0, notset: 0, unknown: 0 };
+  for (const w of ws) { const k = setupState(w); if (k) c[k]++; }
+  const total = c.sync + c.drifted + c.notset + c.unknown;
+  const strip = $('setupStrip');
+  strip.hidden = total === 0;
+  if (!total) return;
+  const keysWaiting = ws.filter(w => w.farm && w.farm.deployKey).length;
+  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting;
+  if (strip.dataset.sig === sig) return;
+  strip.dataset.sig = sig; strip.textContent = '';
+  const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Farm setup'; strip.appendChild(l);
+  for (const [k, label, col] of [['sync', 'in sync', '--good'], ['drifted', 'drifted', '--warning'], ['notset', 'not set up', '--muted'], ['unknown', 'could not tell', '--serious']]) {
+    const b = document.createElement('button'); b.className = 'chip';
+    b.setAttribute('aria-pressed', String(state.fSetup === k));
+    b.title = state.fSetup === k ? 'Show all devices again' : 'Show only these in the table';
+    b.appendChild(dot(col, c[k] + ' ' + label, 'mvb'));
+    b.addEventListener('click', () => { state.fSetup = state.fSetup === k ? '' : k; renderSetupStrip(); renderTable(); renderChart(); });
+    strip.appendChild(b);
+  }
+  const sp = document.createElement('span'); sp.className = 'spacer'; strip.appendChild(sp);
+  const ap = document.createElement('button'); ap.className = 'btn small'; ap.textContent = state.applyBusy ? state.applyBusy : 'Apply to drifted (' + c.drifted + ')…';
+  ap.disabled = !c.drifted || !!state.applyBusy || !(state.stats.registry && state.stats.registry.adb && state.stats.registry.adb.enabled);
+  ap.title = 'Works out the fixes for every drifted phone, shows them all, and runs them only after you confirm';
+  ap.addEventListener('click', applyToDrifted);
+  if (keysWaiting) {
+    const kb = document.createElement('button'); kb.className = 'btn small'; kb.textContent = 'Deploy keys (' + keysWaiting + ')…';
+    kb.title = 'Benchmark runners waiting for GitHub to accept their deploy key: see and copy the keys';
+    kb.addEventListener('click', showDeployKeys); strip.appendChild(kb);
+  }
+  strip.appendChild(ap);
+}
+async function applyToDrifted() {
+  const names = (state.stats ? state.stats.workers : []).filter(w => setupState(w) === 'drifted').map(w => w.name);
+  if (!names.length) return;
+  state.applyBusy = 'Working out the fixes…'; renderSetupStrip();
+  const plans = [];
+  for (const n of names) plans.push([n, await regAction('farm/apply', { worker: n, dryRun: true })]);
+  state.applyBusy = null; renderSetupStrip();
+  const todo = plans.filter(([, p]) => p.ok && p.steps && p.steps.length);
+  const failed = plans.filter(([, p]) => !p.ok);
+  const lines = [];
+  for (const [n, p] of plans) {
+    if (!p.ok) { lines.push(n + ': could not plan (' + (p.error || 'failed') + ')'); continue; }
+    lines.push(n + ': ' + (p.steps.length ? p.steps.map(s => s.what).join(' · ') : 'nothing to do automatically') + (p.manual && p.manual.length ? '  [by hand: ' + p.manual.map(m => m.what).join(' · ') + ']' : ''));
+  }
+  if (!todo.length) { alert('Nothing to fix automatically.\n\n' + lines.join('\n')); return; }
+  if (!confirm('Apply profile to ' + todo.length + ' drifted phone' + (todo.length === 1 ? '' : 's') + '? Termux is never reinstalled; anything that needs that is only listed.\n\n' + lines.join('\n'))) return;
+  let done = 0, bad = [];
+  for (const [n] of todo) {
+    state.applyBusy = 'Applying ' + (++done) + ' of ' + todo.length + '…'; renderSetupStrip();
+    const r = await regAction('farm/apply', { worker: n, dryRun: false });
+    if (!r.ok) bad.push(n + ' (' + (r.error || (r.steps || []).filter(s => s.ok === false).map(s => s.what).join(', ') || 'failed') + ')');
+  }
+  state.applyBusy = null;
+  await loadStats(true);
+  if (bad.length || failed.length) alert('Applied to ' + (todo.length - bad.length) + ' of ' + todo.length + '.' + (bad.length ? '\n\nFailed: ' + bad.join('; ') : '') + (failed.length ? '\n\nNot planned: ' + failed.map(([n]) => n).join(', ') : ''));
+}
+
+// ---------- more filters, manage menu ----------
+function syncMoreFilters() {
+  const set = !!($('fMake').value || $('fOs').value || $('fRoot').value);
+  if (set) state.moreFilters = true;
+  $('moreFilters').hidden = !state.moreFilters;
+  $('moreFiltersBtn').setAttribute('aria-expanded', String(!!state.moreFilters));
+  $('moreFiltersBtn').textContent = state.moreFilters ? 'Fewer filters' : 'More filters';
+  $('moreFiltersBtn').disabled = state.moreFilters && set;
+  $('moreFiltersBtn').title = state.moreFilters && set ? 'Clear the make, system and root filters first' : '';
+}
+$('moreFiltersBtn').addEventListener('click', () => { state.moreFilters = !state.moreFilters; syncMoreFilters(); });
+for (const id of ['fMake', 'fOs', 'fRoot']) $(id).addEventListener('change', syncMoreFilters);
+$('manageBtn').addEventListener('click', () => {
+  const open = $('manageItems').hidden;
+  $('manageItems').hidden = !open;
+  $('manageBtn').setAttribute('aria-expanded', String(open));
+  if (!open) for (const id of ['colmenu', 'tagmenu', 'addmenu', 'findmenu']) $(id).classList.remove('open');
+});
+
 async function loadPools() {
   try { state.pools = state.demo ? Demo.pools() : await getJSON('api/pools'); } catch (e) { return; }
-  renderPools();
+  renderPools(); renderPoolsLine();
 }
 async function poolAction(action, body) {
   if (state.demo) { Demo.poolAction(action, body); renderPools(); return; }
@@ -1435,7 +2015,7 @@ async function loadSsh() {
 function sshTargets() {
   const v = $('sshTarget').value, ws = state.stats ? state.stats.workers : [];
   if (v === 'shown') return filtered().map(w => w.name);
-  if (v.startsWith('g:')) return ws.filter(w => w.group === v.slice(2)).map(w => w.name);
+  if (v.startsWith('t:')) return withTag(v.slice(2)).map(w => w.name);
   if (v.startsWith('d:')) return [v.slice(2)];
   return [];
 }
@@ -1444,8 +2024,8 @@ function fillSshTargets() {
   const sel = $('sshTarget'), cur = state.sshPendingTarget || sel.value || 'shown';
   const ws = state.stats ? state.stats.workers : [];
   const opts = [['shown', 'Devices shown in the table (' + filtered().length + ')']];
-  for (const g of groupNames()) opts.push(['g:' + g, 'Group: ' + g + ' (' + ws.filter(w => w.group === g).length + ')']);
-  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + w.name + (w.status === 'offline' ? ' (offline)' : '')]);
+  for (const t of tagNames()) opts.push(['t:' + t, 'Tag: ' + t + ' (' + withTag(t).length + ')']);
+  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + dname(w) + (w.label ? ' (' + w.name + ')' : '') + (w.status === 'offline' ? ' (offline)' : '')]);
   const sig = opts.map(o => o.join('=')).join('|');
   if (sel.dataset.sig !== sig) {
     sel.dataset.sig = sig; sel.textContent = '';
@@ -1457,6 +2037,7 @@ function fillSshTargets() {
 function sshPick(target) {
   state.sshPendingTarget = target;
   fillSshTargets();
+  showTab('tools');
   $('sshCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('sshCmd').focus({ preventScroll: true });
 }
@@ -1471,15 +2052,15 @@ function renderSsh() {
   const ss = state.ssh;
   // only shown when the proxy has remote commands switched on
   if (!ss || !ss.enabled) {
-    $('sshCard').hidden = true;
+    $('sshCard').hidden = true; syncToolsEmpty();
     if (ss && ss.reason && !state.demo) $('footNote').textContent = ss.reason + ' See "Remote commands" in the README.';
     return;
   }
   if (!state.demo) $('footNote').textContent = '';
   const first = $('sshCard').hidden;
-  $('sshCard').hidden = false;
+  $('sshCard').hidden = false; syncToolsEmpty();
   if (first && state.stats) renderTable();   // adds the SSH buttons to the rows
-  // what to run through: Termux SSH (8022), UserLAnd SSH (2022), ADB shell, ADB root shell
+  // what to run through: Termux SSH (8022), ADB shell, ADB root shell
   const ps = $('sshPort'), ports = ss.ports || [{ port: ss.port, user: ss.user, authMode: ss.authMode }];
   const chans = sshChannels();
   const chanSig = JSON.stringify(chans);
@@ -1507,7 +2088,7 @@ function renderSsh() {
   $('sshCmd').placeholder = !ss.allowCustom ? 'Pick a saved command below'
     : ch.id === 'adb' ? 'Android shell command, e.g. getprop ro.product.model'
     : ch.id === 'adbroot' ? 'Root shell command, e.g. dumpsys battery | head'
-    : ch.port === 2022 ? 'Command to run in UserLAnd, e.g. uname -a' : 'Command to run in Termux, e.g. uptime';
+    : 'Command to run in Termux, e.g. uptime';
   fillSshTargets();
   // presets
   const pr = $('sshPresets');
@@ -1520,36 +2101,6 @@ function renderSsh() {
       b.addEventListener('click', () => { state.sshPreset = p.name; $('sshCmd').value = p.command; renderSsh(); $('sshCmd').focus(); });
       pr.appendChild(b);
     }
-  }
-  // setup help
-  const su = $('sshSetup');
-  su.textContent = '';
-  const para = (t) => { const d = document.createElement('div'); d.textContent = t; su.appendChild(d); return d; };
-  const pre = (t) => { const d = document.createElement('pre'); d.textContent = t; su.appendChild(d); return d; };
-  if (ss.authMode === 'password') {
-    para('Logging in with the password from ssh.password in config.local.json, so no key setup is needed. Every device needs that same Termux password (set it in Termux with `passwd`).');
-  } else {
-    para('The proxy logs in with an SSH key. Each device needs the proxy\'s public key once. (On a trusted network you can use a password instead: set ssh.password in config.local.json.)');
-  }
-  if (ss.authMode === 'password') {
-    // nothing to set up on the proxy side
-  } else if (ss.publicKey) {
-    para('Easiest: on the proxy machine, as user "' + ss.proxyUser + '", run this — it asks each device\'s Termux password once:');
-    pre('cd ~/verusProxy && ./deploy/ssh-copy-key.sh');
-    para('Or in Termux on a device, paste:');
-    pre("mkdir -p ~/.ssh && echo '" + ss.publicKey + "' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys");
-  } else {
-    para('No SSH key found for user "' + ss.proxyUser + '" on the proxy machine. Create one there, then run the setup script:');
-    pre('ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519\ncd ~/verusProxy && ./deploy/ssh-copy-key.sh');
-  }
-  para('Termux needs sshd running (`pkg install openssh`, set a password with `passwd`, then `sshd`; add `sshd` to ~/.termux/boot to start it with the phone).');
-  const reg = state.stats && state.stats.registry;
-  if (reg && reg.adb) {
-    if (reg.adb.enabled) {
-      para('ADB: the proxy connects to each phone on port ' + reg.adb.port + '. On rooted phones a Termux:Boot script keeps ADB on WiFi after every reboot (~/.termux/boot/adb-wifi):');
-      pre('#!/data/data/com.termux/files/usr/bin/sh\nsu -c settings put global adb_enabled 1\nsu -c setprop service.adb.tcp.port ' + reg.adb.port + '\nsu -c stop adbd\nsu -c start adbd');
-      para('The first connection from the proxy needs "Allow USB debugging" accepted on the phone, or use "Install ADB key" in a device\'s details (works over Termux SSH on rooted phones). "ADB root shell" needs root granted to Shell in Magisk/KernelSU.');
-    } else para('ADB: ' + reg.adb.reason);
   }
   renderSshRuns();
 }
@@ -1666,7 +2217,6 @@ $('sshCmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sshRu
 $('sshCmd').addEventListener('input', () => { if (state.sshPreset) { state.sshPreset = null; renderSsh(); } });
 $('sshPort').addEventListener('change', () => { state.sshChanPick = $('sshPort').value; store.set('sshChan', state.sshChanPick); renderSsh(); });
 state.sshChanPick = store.get('sshChan', null) || (store.get('sshPort', null) ? 'ssh:' + store.get('sshPort', null) : null);
-$('sshSetupBtn').addEventListener('click', () => { $('sshSetup').hidden = !$('sshSetup').hidden; });
 
 // ---------- data ----------
 async function getJSON(url) {
@@ -1677,8 +2227,6 @@ async function getJSON(url) {
   return r.json();
 }
 async function loadStats(force) {
-  // don't rebuild the table under an open group dropdown
-  if (!force && document.activeElement && document.activeElement.classList.contains('gsel')) return;
   try {
     state.stats = state.demo ? Demo.stats() : await getJSON('api/stats');
     state.lastOk = Date.now();
@@ -1691,20 +2239,21 @@ async function loadStats(force) {
   const ws = state.stats.workers;
   fillSelect($('fMake'), ws.map(w => w.make || 'Unknown'), 'All makes');
   fillSelect($('fOs'), ws.map(w => osFamily(w.os)), 'All systems');
-  fillGroupFilter();
-  if (state.pendingGroupFilter) { $('fGroup').value = state.pendingGroupFilter; state.pendingGroupFilter = null; }
-  // drop plotted groups that no longer exist
-  const gn = new Set(groupNames());
-  const keep = state.plotted.filter(n => !n.startsWith('g:') || gn.has(n.slice(2)));
+  fillTagFilter();
+  if (state.pendingTagFilter) { $('fTag').value = state.pendingTagFilter; state.pendingTagFilter = null; }
+  // drop plotted tags that no longer exist
+  const known = new Set(tagNames());
+  const keep = state.plotted.filter(n => !n.startsWith('t:') || known.has(n.slice(2)));
   if (keep.length !== state.plotted.length) { state.plotted = keep; store.set('plotted', keep); }
-  $('plotGroups').hidden = gn.size === 0;
-  // group lines depend on membership: redraw the chart only when that changes
-  const sig = ws.map(w => w.name + '=' + (w.group || '')).join('|') + '#' + Array.from(gn).join('|');
-  if (sig !== state.groupSig) { state.groupSig = sig; renderChart(); }
+  $('plotTags').hidden = known.size === 0;
+  // tag lines depend on membership: redraw the chart only when that changes
+  const sig = ws.map(w => w.name + '=' + tagsOf(w).join(',')).join('|') + '#' + Array.from(known).join('|');
+  if (sig !== state.tagSig) { state.tagSig = sig; renderChart(); }
   const reg = state.stats.registry;
   $('findmenu').hidden = !(reg && reg.adb && (reg.adb.enabled || state.demo));
   $('fRoot').hidden = !ws.some(w => w.root);
-  renderKpis(); renderTable();
+  renderKpis(); renderSetupStrip(); renderTable();
+  syncMoreFilters();
   renderDrawer();
   if ($('findmenu').classList.contains('open') && !$('findPanel').contains(document.activeElement)) renderFindPanel();
   loadPools();
@@ -1735,12 +2284,18 @@ async function forget(name) {
   loadStats();
 }
 // ---------- device registry: details drawer ----------
+function dname(w) { return (w && (w.label || w.name)) || ''; }
 async function regAction(path, body) {
   if (state.demo) return Demo.regAction(path, body || {});
   try {
     const r = await fetch('api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VP-Control': '1' }, body: JSON.stringify(body || {}) });
     return await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
   } catch (e) { return { ok: false, error: 'proxy unreachable' }; }
+}
+// the phone's screen, in a window of its own (a tab on a phone), so several can be open side by side
+function screenOn(w) { return !state.demo && !!(w.conn && w.conn.adb === 'device'); }
+function openScreen(w) {
+  window.open('screen?d=' + encodeURIComponent(w.name) + (w.label ? '&n=' + encodeURIComponent(w.label) : ''), 'vp-screen-' + w.name, matchMedia('(pointer: coarse)').matches ? '' : 'width=440,height=900');
 }
 function openDrawer(name) {
   state.drawer = name; state.drawerMsg = null; state.drawerNotes = null;
@@ -1757,12 +2312,49 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.dr
 function factList(rows) {
   const dl = document.createElement('dl'); dl.className = 'facts';
   for (const [k, v, mono] of rows) {
-    if (v === null || v === undefined || v === '') continue;
+    if (v === null || v === undefined || v === '' || v === false) continue;
     const dt = document.createElement('dt'); dt.textContent = k;
     const dd = document.createElement('dd'); if (mono) dd.className = 'mono'; if (v instanceof Node) dd.appendChild(v); else dd.textContent = v;
     dl.append(dt, dd);
   }
   return dl;
+}
+// side panel: run a command / update the miner on this one phone (same as the Tools tab, for one device)
+function drawerTools(d, w) {
+  const ss = state.ssh, mi = state.miner;
+  const sshOn = ss && ss.enabled && !ss.reason;
+  if (sshOn) {
+    const row = document.createElement('div'); row.className = 'dr-run';
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Saved command');
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Saved commands…'; sel.appendChild(o0);
+    for (const p of ss.presets || []) { const o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.appendChild(o); }
+    const inp = document.createElement('input'); inp.className = 'mono'; inp.placeholder = 'Command to run in Termux'; inp.setAttribute('aria-label', 'Command');
+    inp.readOnly = !ss.allowCustom; inp.spellcheck = false; inp.value = state.drawerCmd && state.drawerCmd.name === w.name ? state.drawerCmd.cmd : '';
+    sel.addEventListener('change', () => { const p = (ss.presets || []).find(x => x.name === sel.value); if (p) inp.value = p.command; state.drawerCmd = { name: w.name, cmd: inp.value }; });
+    inp.addEventListener('input', () => { state.drawerCmd = { name: w.name, cmd: inp.value }; });
+    const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Run command';
+    go.addEventListener('click', async () => {
+      const p = (ss.presets || []).find(x => x.name === sel.value && x.command === inp.value);
+      await sshRun([w.name], inp.value, p ? p.name : null, (sshChannels().find(c => !c.reason) || {}).id);
+      state.drawerMsg = { text: 'Started: the output is under Tools → Remote commands.' }; renderDrawer();
+    });
+    row.append(sel, inp, go); d.appendChild(row);
+  }
+  if (mi && mi.enabled) {
+    const row = document.createElement('div'); row.className = 'dr-run';
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Miner update');
+    const l = mi.latest;
+    const acts = [['build', 'Build newest ' + mi.branch + (l && l.commit ? ' (' + l.commit.slice(0, 7) + ')' : '')]];
+    for (const b of mi.library || []) acts.push(['install:' + b.sha256, 'Install: ' + b.label]);
+    acts.push(['rollback', 'Roll back to the previous miner'], ['check', 'Check which miner it has']);
+    for (const [v, t] of acts) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+    const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Update miner';
+    go.addEventListener('click', () => {
+      const a = sel.value, action = a.startsWith('install:') ? 'install' : a;
+      minerRun(action, [w.name], { sha256: a.startsWith('install:') ? a.slice(8) : undefined, restart: true });
+    });
+    row.append(sel, go); d.appendChild(row);
+  }
 }
 function renderDrawer() {
   if (!state.drawer || !state.stats) return;
@@ -1773,7 +2365,7 @@ function renderDrawer() {
   d.textContent = '';
   const head = document.createElement('div'); head.className = 'dr-head';
   const ttl = document.createElement('div');
-  const h = document.createElement('h2'); h.textContent = state.drawer; ttl.appendChild(h);
+  const h = document.createElement('h2'); h.textContent = w ? dname(w) : state.drawer; ttl.appendChild(h);
   const close = document.createElement('button'); close.className = 'dr-close'; close.textContent = '×'; close.setAttribute('aria-label', 'Close'); close.addEventListener('click', closeDrawer);
   head.append(ttl, close); d.appendChild(head);
   if (!w) { const p = document.createElement('div'); p.className = 'dr-msg'; p.textContent = 'This device is no longer in the list.'; d.appendChild(p); return; }
@@ -1781,9 +2373,10 @@ function renderDrawer() {
   const sub = document.createElement('div'); sub.className = 'sub';
   const [sc, sl] = STATUS[w.status] || STATUS.offline;
   sub.appendChild(dot(sc, sl, 'status'));
-  const desc = [w.make, w.marketName || w.model, w.os].filter(Boolean).join(' · ');
+  const desc = [w.label ? 'worker ' + w.name : null, w.make, w.marketName || w.model, w.os].filter(Boolean).join(' · ');
   if (desc) sub.appendChild(document.createTextNode('  ·  ' + desc));
   ttl.appendChild(sub);
+  const tg = tagChips(w); tg.style.marginTop = '8px'; tg.style.maxWidth = '100%'; ttl.appendChild(tg);
   if (w.dupOf && w.dupOf.length) { const x = document.createElement('div'); x.className = 'dr-warn'; x.textContent = 'Same phone (same Android ID) as ' + w.dupOf.join(', ') + '. Probably renamed or added twice: remove the name you no longer use.'; d.appendChild(x); }
 
   // actions
@@ -1797,6 +2390,12 @@ function renderDrawer() {
     renderDrawer();
     return r;
   };
+  btn('Rename', 'Give this device a name on the dashboard. The miner keeps its worker name (' + w.name + ') at the pool.', async () => {
+    const to = prompt('Name for ' + w.name + ' on the dashboard (empty = use the worker name):', w.label || '');
+    if (to === null || to.trim() === (w.label || '')) return;
+    await run('Renaming', 'devices/label', { worker: w.name, label: to.trim() }, (r) => r.label ? 'Now shown as ' + r.label + '.' : 'Shown by its worker name again.');
+  });
+  if (adbOn && screenOn(w)) btn('Screen', 'See and use this phone\'s screen', () => openScreen(w));
   if (adbOn) {
     btn('Refresh info', 'Read make, model, Android, root, apps and battery over ADB now', () => run('Reading device info', 'registry/refresh', { workers: [w.name] }, (r) => r.results && r.results[0] && r.results[0].ok ? 'Device info updated.' : (r.results && r.results[0] ? r.results[0].error : 'done')));
     btn('Reconnect ADB', 'Drop and re-open the ADB connection', () => run('Reconnecting', 'registry/reconnect', { worker: w.name }, (r) => 'ADB: ' + r.state));
@@ -1828,6 +2427,23 @@ function renderDrawer() {
     }
   }
 
+  // power and heat, from the light reading (every minute)
+  if (w.charger || w.heat || w.powerWarn) {
+    const hp = document.createElement('h3'); hp.textContent = 'Power & heat' + (w.liveTs ? ' · read ' + fmtAgo(w.liveTs, now) : ''); d.appendChild(hp);
+    const p = w.powerWarn, lines = (a) => { const box = document.createElement('div'); for (const x of a) { const r = document.createElement('div'); r.textContent = x; box.appendChild(r); } return box; };
+    const pw = p ? dot(POWER_LEVEL[p.level], powerText(p) + (p.level ? ': the supply is too weak and the hardware slows the CPU' : ''), 'status') : null;
+    if (pw) pw.title = powerTitle(w, now);
+    d.appendChild(factList([
+      ['Power warnings', pw],
+      ['Charger', w.charger ? lines([chargerText(w.charger), chargerWhy(w.charger, isFed(w))].filter(Boolean)) : null],
+      ['Battery contacts', w.contacts && !w.contacts.battery ? lines([contactsText(w.contacts), contactsWhy(w.contacts)]) : null],
+      ['Battery', w.noBattery || w.batteryLevel != null ? batteryText(w) : null],
+      ['CPU', w.cpuTemp != null ? dot(tempLevel(w.cpuTemp)[0], w.cpuTemp.toFixed(0) + ' °C', 'status') : null],
+      ['Heat limit', w.heat ? lines(heatParts(w)) : null],
+      ['Average clock', clockText(w)]
+    ]));
+  }
+
   // device facts
   const h3 = document.createElement('h3'); h3.textContent = 'Device' + (w.invTs ? ' · read over ADB ' + fmtAgo(w.invTs, now) : w.agentSeen ? ' · from the device agent' : ''); d.appendChild(h3);
   if (w.invError) { const x = document.createElement('div'); x.className = 'dr-msg bad'; x.textContent = 'Last read failed: ' + w.invError; d.appendChild(x); }
@@ -1844,7 +2460,7 @@ function renderDrawer() {
     ['RAM', gb(w.ramMB)],
     ['Storage', inv.dataTotalMB ? gb(inv.dataFreeMB) + ' free of ' + gb(inv.dataTotalMB) : null],
     ['Kernel', w.kernel, true],
-    ['Battery', [w.batteryLevel != null ? Math.round(w.batteryLevel) + '%' : null, w.batteryTemp != null ? w.batteryTemp.toFixed(1) + ' °C' : null, inv.batteryStatus].filter(Boolean).join(' · ')],
+    ['Battery', !(w.charger || w.heat || w.powerWarn) && batteryText(w)],
     ['Up for', w.deviceUptime ? fmtDur(w.deviceUptime) : null],
     ['WiFi', [w.ip, inv.wlanMac].filter(Boolean).join(' · '), true],
     ['Serial', inv.serial, true],
@@ -1859,8 +2475,84 @@ function renderDrawer() {
       ['Termux', inv.termux || 'not installed'],
       ['Termux:Boot', inv.termuxBoot || (inv.termux ? 'not installed (needed to start ADB and ccminer at boot)' : null)],
       ['Termux:API', inv.termuxApi],
-      ['UserLAnd', inv.userland]
     ]));
+  }
+  if (w.farm || adbOn) {
+    const f = w.farm;
+    const hf = document.createElement('h3'); hf.textContent = 'Farm setup' + (f ? ' · checked ' + fmtAgo(f.ts, now) : ''); d.appendChild(hf);
+    if (!f) { const x = document.createElement('div'); x.className = 'dr-msg'; x.textContent = 'Not checked yet: the proxy reads it over ADB every hour (read-only, it changes nothing).'; d.appendChild(x); }
+    else if (f.status === 'error') { const x = document.createElement('div'); x.className = 'dr-msg bad'; x.textContent = 'Check failed: ' + (f.error || 'no answer'); d.appendChild(x); }
+    else {
+      const F = FARM[f.status] || FARM.error;
+      const src = ['defaults', ...((f.profileFrom && f.profileFrom.tags) || []).map(t => 'tag ' + t), f.profileFrom && f.profileFrom.device ? 'device' : null].filter(Boolean).join(' + ');
+      const rows = [['State', dot(F[0], F[1], 'status')], ['Profile', f.stamp + ' (' + src + ')']];
+      for (const i of f.items || []) {
+        const col = i.ok === true ? '--good' : i.ok === false ? '--warning' : '--muted';
+        const el = dot(col, (i.have || '?') + (i.ok === false && i.want ? ' · want ' + i.want : ''), 'status');
+        if (i.ok === null) el.title = 'Could not tell';
+        rows.push([i.label, el]);
+      }
+      d.appendChild(factList(rows));
+      if (f.deployKey) { const hk = document.createElement('h3'); hk.textContent = 'GitHub deploy key'; d.appendChild(hk); d.appendChild(deployKeyBox([w])); }
+      if (!f.root) { const x = document.createElement('div'); x.className = 'dr-msg'; x.textContent = 'Checked without root (the ADB shell has no root here), so some items could not be read.'; d.appendChild(x); }
+    }
+    if (adbOn) {
+      const fa = document.createElement('div'); fa.className = 'dr-actions';
+      const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Check setup'; b.title = 'Compare this phone with its farm profile now (read-only)';
+      b.addEventListener('click', () => run('Checking setup', 'farm/check', { workers: [w.name] }, r => { const x = r.results && r.results[0] && r.results[0].farm; return x ? 'Setup: ' + x.status + '.' : 'Checked.'; }));
+      fa.appendChild(b);
+      const sb = document.createElement('button'); sb.className = 'btn small'; sb.textContent = 'Set-up plan';
+      sb.title = 'Everything a fresh phone needs, and what this one already has (plan only, runs nothing)';
+      sb.addEventListener('click', async () => {
+        const r = await regAction('farm/setup', { worker: w.name, dryRun: true });
+        if (!r.ok) { state.drawerMsg = { text: r.error || 'failed', bad: true }; return renderDrawer(); }
+        alert('Set up ' + w.name + ' (plan only, nothing runs): ' + r.todo + ' of ' + r.steps.length + ' steps to do\n\n' + r.steps.map(s => (s.done ? '✓ ' : '○ ') + s.what + (s.note ? '\n     ' + s.note : '')).join('\n'));
+      });
+      fa.appendChild(sb);
+      if (f && f.status !== 'in sync' && f.status !== 'error') {
+        const ap = document.createElement('button'); ap.className = 'btn small'; ap.textContent = 'Apply profile…';
+        ap.title = 'Fix only the drifted items: shows the commands first, runs nothing until you confirm';
+        ap.addEventListener('click', async () => {
+          state.drawerMsg = { text: 'Working out the fixes…' }; renderDrawer();
+          const plan = await regAction('farm/apply', { worker: w.name, dryRun: true });
+          if (!plan.ok) { state.drawerMsg = { text: plan.error || 'failed', bad: true }; return renderDrawer(); }
+          const short = (c) => c.replace(/echo [A-Za-z0-9+\/=]{200,} \|/, m => 'echo <' + (m.length - 7) + ' chars of base64> |');
+          const lines = plan.steps.map(s => '• ' + s.what + ' [' + s.via + ']\n    ' + short(s.cmd).slice(0, 300));
+          const man = plan.manual.map(m => '• ' + m.what);
+          if (!plan.steps.length) { state.drawerMsg = { text: 'Nothing to fix automatically.' + (man.length ? ' By hand: ' + plan.manual.map(m => m.what).join(' · ') : ''), bad: !!man.length }; return renderDrawer(); }
+          state.drawerMsg = null; renderDrawer();
+          if (!confirm('Apply profile ' + plan.stamp + ' to ' + w.name + '? These run on the phone:\n\n' + lines.join('\n') + (man.length ? '\n\nNot done automatically:\n' + man.join('\n') : ''))) return;
+          state.drawerMsg = { text: 'Applying…' }; renderDrawer();
+          const r = await regAction('farm/apply', { worker: w.name, dryRun: false });
+          const failed = (r.steps || []).filter(s => s.ok === false);
+          state.drawerMsg = r.ok ? { text: 'Applied. Setup now: ' + (r.after ? r.after.status : '?') + '.' } : { text: r.error || ('Failed: ' + failed.map(s => s.what + ' (' + ((s.result && (s.result.err || s.result.out)) || 'error') + ')').join('; ')), bad: true };
+          await loadStats(true); renderDrawer();
+        });
+        fa.appendChild(ap);
+      }
+      d.appendChild(fa);
+    }
+    drawerTools(d, w);
+  }
+  // status LED and find me (Termux phones on the farm setup)
+  if (w.farm && (w.farm.hw || w.farm.led || w.findUntil)) {
+    const f = w.farm, hl = document.createElement('h3'); hl.textContent = 'Status LED & Find me'; d.appendChild(hl);
+    const HW = { 'led-sec': 'LED (Samsung)', 'led-rgb': 'RGB LED', 'torch-cam': 'torch', vib: 'vibrator', 'vib-cmd': 'vibrator', 'termux-api': 'speaker (Termux:API)' };
+    const hw = Array.from(new Set((f.hw || []).map(x => HW[x] || (/torch|flash/i.test(x) ? 'torch' : x))));
+    const LEDS = { ok: ['--good', 'steady: mining as expected'], slow: ['--warning', 'slow blink: a bit slow'], bad: ['--serious', 'orange: under-performing or not mining'], find: ['--accent', 'find me'], off: ['--muted', 'off'] };
+    const L = f.led && LEDS[f.led.state];
+    const it = (f.items || []).find(i => i.key === 'statusLed');
+    d.appendChild(factList([
+      ['Hardware', hw.length ? hw.join(', ') : 'not read yet'],
+      ['LED now', L ? dot(L[0], L[1] + (f.led.khs ? ' · ' + (f.led.khs / 1000).toFixed(2) + ' MH/s' : ''), 'status') : null],
+      ['LED setup', it ? it.have : null],
+      ['Find me', w.findUntil ? 'on until ' + new Date(w.findUntil).toLocaleTimeString() : 'off']
+    ]));
+    const fa = document.createElement('div'); fa.className = 'dr-actions';
+    const fb = document.createElement('button'); fb.className = 'btn small'; fb.textContent = w.findUntil ? 'Stop find me' : 'Find me';
+    fb.title = 'LED in the find colour, with torch, vibration and sound as set in the farm profile';
+    fb.addEventListener('click', () => run(w.findUntil ? 'Stopping find me' : 'Starting find me', 'farm/find', { workers: [w.name], on: !w.findUntil }, r => { const x = r.results && r.results[0]; return x && x.ok ? (x.until ? 'Find me on until ' + new Date(x.until).toLocaleTimeString() + '.' : 'Find me off.') + (x.error ? ' ' + x.error : '') : (x && x.error) || 'failed'; }));
+    fa.appendChild(fb); d.appendChild(fa);
   }
   const h5 = document.createElement('h3'); h5.textContent = 'Mining'; d.appendChild(h5);
   if (w.minersTwice) { const x = document.createElement('div'); x.className = 'dr-warn'; x.textContent = MINER_TWICE(w); d.appendChild(x); }
@@ -1873,7 +2565,7 @@ function renderDrawer() {
     ['Connections', w.connList && w.connList.length > 1 ? (() => { const box = document.createElement('div'); for (const c of w.connList) { const r = document.createElement('div'); r.textContent = c.ip + ' · since ' + fmtAgo(c.since, now).replace(' ago', '') + ' · ' + c.acc + ' accepted' + (c.rej ? ', ' + c.rej + ' rejected' : '') + (c.lastShare ? ' · last share ' + fmtAgo(c.lastShare, now) : ' · no shares yet'); box.appendChild(r); } return box; })() : null],
     ['Miner', w.software],
     ['Pool', w.minerPoolUrl, true],
-    ['Process', inv.ccminerProcess || (w.inv ? 'ccminer not running' : null), true],
+    ['Process', inv.ccminerProcess || (w.inv && !w.connections && w.repHashrate === null ? 'ccminer not running' : null), true],
     ['Wallet', w.address, true],
     ['First seen', w.firstSeen ? new Date(w.firstSeen).toLocaleString() : null]
   ]));
@@ -1989,7 +2681,7 @@ function mvTargets() {
   const v = $('mvTarget').value, ws = state.stats ? state.stats.workers : [];
   if (v === 'shown') return filtered().map(w => w.name);
   if (v === 'old') return ws.filter(w => { const b = w.minerBin; const l = state.miner.latest; return b && b.sha && !(l && b.build && b.build.commit === l.commit); }).map(w => w.name);
-  if (v.startsWith('g:')) return ws.filter(w => w.group === v.slice(2)).map(w => w.name);
+  if (v.startsWith('t:')) return withTag(v.slice(2)).map(w => w.name);
   if (v.startsWith('d:')) return [v.slice(2)];
   return [];
 }
@@ -2003,9 +2695,9 @@ function fillOptions(sel, opts, keep) {
 }
 function renderMiner() {
   const mi = state.miner;
-  if (!mi || !mi.enabled) { $('mvCard').hidden = true; return; }
+  if (!mi || !mi.enabled) { $('mvCard').hidden = true; syncToolsEmpty(); return; }
   const first = $('mvCard').hidden;
-  $('mvCard').hidden = false;
+  $('mvCard').hidden = false; syncToolsEmpty();
   if (first && state.stats) renderTable();
   const repo = mi.repo.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '');
   const portName = (mi.ports.find(p => p.port === Number($('mvPort').value || mi.port)) || { name: 'SSH' }).name;
@@ -2032,13 +2724,13 @@ function renderMiner() {
     const ch = document.createElement('span'); ch.className = 'chip'; ch.appendChild(dot(lab === newest ? '--good' : '--warning', lab + (lab === newest ? ' (newest)' : '') + ': ' + n, 'mvb')); fl.appendChild(ch);
   }
   if (none) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'no miner found: ' + none; fl.appendChild(ch); }
-  if (unchecked) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'not checked: ' + unchecked; ch.title = 'Not reachable over SSH yet, or never checked. Devices are checked every hour.'; fl.appendChild(ch); }
+  if (unchecked) { const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = 'not checked: ' + unchecked; ch.title = 'Not reachable over SSH yet, or never checked. Devices are checked ' + fmtEvery(mi.checkEveryMin) + '.'; fl.appendChild(ch); }
   // form
   const opts = [['shown', 'Devices shown in the table (' + filtered().length + ')']];
   const oldN = ws.filter(w => { const b = w.minerBin; return b && b.sha && !(l && b.build && b.build.commit === l.commit); }).length;
   if (l && l.commit) opts.push(['old', 'Devices not on the newest build (' + oldN + ')']);
-  for (const g of groupNames()) opts.push(['g:' + g, 'Group: ' + g + ' (' + ws.filter(w => w.group === g).length + ')']);
-  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + w.name]);
+  for (const t of tagNames()) opts.push(['t:' + t, 'Tag: ' + t + ' (' + withTag(t).length + ')']);
+  for (const w of ws.slice().sort((a, b) => a.name.localeCompare(b.name))) opts.push(['d:' + w.name, 'Device: ' + dname(w) + (w.label ? ' (' + w.name + ')' : '')]);
   fillOptions($('mvTarget'), opts, state.mvPendingTarget); state.mvPendingTarget = null;
   const acts = [['build', 'Build newest ' + mi.branch + (l && l.commit ? ' (' + l.commit.slice(0, 7) + ')' : '') + ' on each phone']];
   for (const b of mi.library) acts.push(['install:' + b.sha256, 'Install: ' + b.label]);
@@ -2052,7 +2744,7 @@ function renderMiner() {
   $('mvHelp').textContent = act === 'build' ? 'Each phone gets the newest ' + mi.branch + ' source and builds it with the fork\'s build-verus.sh (installs clang and the build tools the first time; several minutes). The result is checked, the old miner kept as .old, and the miner restarted the way it was running. Or build on one phone, then "Copy from a device" below and install that on the rest.'
     : act.startsWith('install:') ? 'The proxy sends this binary to each phone, checks it runs there (wrong libraries or CPU type are caught before anything is replaced), keeps the old miner as .old and restarts the miner the way it was running. If the new one does not stay up for 12 s, the old one is put back automatically.'
     : act === 'rollback' ? 'Swaps the miner with the .old copy kept by the last install, and restarts it.'
-    : 'Reads which miner each device has, where, and how it is started. Also runs by itself every hour.';
+    : 'Reads which miner each device has, where, and how it is started. Also runs by itself ' + fmtEvery(mi.checkEveryMin) + ', and after a miner has restarted.';
   renderMinerLib();
   renderMinerJobs();
 }
@@ -2094,7 +2786,7 @@ function renderMinerLib() {
   });
   const dsel = document.createElement('select'); dsel.setAttribute('aria-label', 'Device to copy the miner from');
   for (const w of (state.stats ? state.stats.workers : []).filter(w => w.minerBin && w.minerBin.sha).sort((a, b) => a.name.localeCompare(b.name))) {
-    const o = document.createElement('option'); o.value = w.name; o.textContent = w.name + ' · ' + minerLabel(w); dsel.appendChild(o);
+    const o = document.createElement('option'); o.value = w.name; o.textContent = dname(w) + ' · ' + minerLabel(w); dsel.appendChild(o);
   }
   const cp = document.createElement('button'); cp.className = 'btn small'; cp.textContent = 'Copy from device'; cp.disabled = !dsel.options.length;
   cp.title = dsel.options.length ? 'Copy the miner this phone has onto the proxy, to install it on others' : 'Check devices first';
@@ -2220,7 +2912,7 @@ function renderFindPanel(result) {
       const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Switch to WiFi & add';
       b.addEventListener('click', async () => {
         b.disabled = true; b.textContent = 'Switching…';
-        const r = await regAction('registry/usb-enable', { serial: u.serial, name: inp.value.trim(), group: $('findGroup') ? findGroupValue() : null });
+        const r = await regAction('registry/usb-enable', { serial: u.serial, name: inp.value.trim(), tag: $('findTag') ? askTag($('findTag').value) || null : null });
         await loadStats(true);
         renderFindPanel(r.ok ? { text: 'Added ' + r.name + ' at ' + r.ip + '. You can unplug it now.' } : { text: r.error, bad: true });
       });
@@ -2270,38 +2962,45 @@ function renderFindPanel(result) {
   }
   if (picks.length) {
     const bar2 = document.createElement('div'); bar2.className = 'bar';
-    bar2.appendChild(document.createTextNode('Group'));
-    const gsel = document.createElement('select'); gsel.id = 'findGroup'; gsel.setAttribute('aria-label', 'Group for the added phones');
-    for (const [v, t] of [['', 'No group'], ...groupNames().map(n => [n, n]), [NEW_GROUP, 'New group…']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; gsel.appendChild(o); }
+    bar2.appendChild(document.createTextNode('Tag'));
+    const tsel = tagSelect('No tag', 'Tag for the added phones'); tsel.id = 'findTag';
     const sp = document.createElement('span'); sp.className = 'spacer';
     const add = document.createElement('button'); add.className = 'btn small'; add.textContent = 'Add selected';
     add.addEventListener('click', async () => {
       const devices = picks.filter(x => x.cb.checked).map(x => ({ ip: x.f.ip, name: x.inp.value.trim() }));
       if (!devices.length) return;
-      const group = findGroupValue(); if (group === false) return;
-      const r = await regAction('registry/add-found', { devices, group });
+      const tag = askTag(tsel.value); if (tag === false) return;
+      const r = await regAction('registry/add-found', { devices, tag });
       await loadStats(true);
       const bad = (r.results || []).filter(x => !x.ok);
       renderFindPanel(r.ok ? { text: 'Added ' + r.added + ' phone' + (r.added === 1 ? '' : 's') + '.' + (bad.length ? ' Not added: ' + bad.map(x => x.ip + ' (' + x.error + ')').join(', ') : ''), bad: bad.length > 0 } : { text: r.error || (bad[0] && bad[0].error) || 'not added', bad: true });
     });
-    bar2.append(gsel, sp, add);
+    bar2.append(tsel, sp, add);
     box.appendChild(bar2);
   }
   say(result);
 }
-function findGroupValue() {
-  const g = $('findGroup'); if (!g) return null;
-  if (g.value === NEW_GROUP) { const n = (prompt('Name of the new group:') || '').trim(); return n || false; }
-  return g.value || null;
-}
 $('findBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   const open = !$('findmenu').classList.contains('open');
-  for (const id of ['colmenu', 'groupmenu', 'addmenu']) $(id).classList.remove('open');
+  for (const id of ['colmenu', 'tagmenu', 'addmenu']) $(id).classList.remove('open');
   $('findmenu').classList.toggle('open', open);
   if (open) renderFindPanel();
 });
 
+// demo: setup check results (most in sync, some drifted, one not set up)
+function demoFarm(d, now) {
+  const h = [...d.name].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const status = h % 7 === 0 ? 'not set up' : h % 4 === 0 ? 'drifted' : 'in sync';
+  const items = [['termux', 'Termux installed', true, '0.119.0-beta.3'], ['bootScript', 'Boot script ~/.termux/boot/verusproxy-setup', status !== 'not set up', status !== 'not set up' ? 'present' : 'missing'],
+    ['cpuset', 'Foreground cpuset', status !== 'drifted', status === 'drifted' ? '0-2,4-7' : '0-7'], ['keys', 'ADB and SSH keys in sync', true, '2 ADB + 1 SSH keys'], ['ccminer', 'ccminer running once', true, 'running once']]
+    .map(([key, label, ok, have]) => ({ key, label, ok, have, want: null }));
+  const runnerName = 's8-' + (h * 2654435761 % 16777216).toString(16).padStart(6, '0');
+  if (status === 'drifted') items.push({ key: 'runner', label: 'Benchmark job runner', ok: false, have: 'waiting for its deploy key on GitHub', want: 'running as ' + runnerName });
+  return { ts: now - 600e3,
+    deployKey: status === 'drifted' ? { key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemo' + runnerName.replace('-', '') + 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx verus-jobs-' + runnerName, repo: 'git@github.com:zzpajk/verus-phone-jobs.git' } : null, stamp: 'd3065d0f', status, items, drift: items.filter(i => !i.ok).map(i => i.key), unknown: [], root: true,
+    hw: ['led-sec', 'torch-sec1', 'vib', 'termux-api'], led: { state: status === 'in sync' ? 'ok' : 'slow', khs: 4800, ts: now - 20e3 } };
+}
 function startDemo() {
   state.demo = true;
   $('demoBadge').hidden = false;
@@ -2328,31 +3027,31 @@ bindSeg('themeSeg', 'theme', () => {
 });
 bindSeg('rangeSeg', 'range', loadHistory);
 bindSeg('metricSeg', 'metric', () => { loadHistory(); if (state.stats) { renderKpis(); renderTable(); } });
-for (const id of ['q', 'fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp']) $(id).addEventListener('input', () => { renderTable(); renderChart(); if (state.ssh && state.ssh.enabled) fillSshTargets(); });
-$('clearFilters').addEventListener('click', () => { $('q').value = ''; for (const id of ['fStatus', 'fGroup', 'fMake', 'fOs', 'fRoot', 'fTemp']) $(id).value = ''; renderTable(); renderChart(); });
-$('plotGroups').addEventListener('click', () => {
-  state.plotted = groupNames().slice(0, 6).map(n => 'g:' + n); store.set('plotted', state.plotted);
+for (const id of ['q', 'fStatus', 'fTag', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).addEventListener('input', () => { renderTable(); renderChart(); if (state.ssh && state.ssh.enabled) fillSshTargets(); });
+$('clearFilters').addEventListener('click', () => { $('q').value = ''; for (const id of ['fStatus', 'fTag', 'fMake', 'fOs', 'fRoot', 'fTemp', 'fPower']) $(id).value = ''; state.fSetup = ''; renderSetupStrip(); renderTable(); renderChart(); });
+$('plotTags').addEventListener('click', () => {
+  state.plotted = tagNames().map(n => 't:' + n); store.set('plotted', state.plotted);
   renderTable(); renderChart();
 });
-$('groupBtn').addEventListener('click', (e) => {
+$('tagBtn').addEventListener('click', (e) => {
   e.stopPropagation();
-  const open = !$('groupmenu').classList.contains('open');
+  const open = !$('tagmenu').classList.contains('open');
   $('colmenu').classList.remove('open'); $('addmenu').classList.remove('open');
-  $('groupmenu').classList.toggle('open', open);
-  if (open) renderGroupPanel();
+  $('tagmenu').classList.toggle('open', open);
+  if (open) renderTagPanel();
 });
 $('plotFiltered').addEventListener('click', () => {
   const col = COLS.find(c => c.key === state.sort.key) || COLS.find(c => c.key === 'hash');
   const rows = filtered().slice().sort((a, b) => ((col.val(b) ?? -Infinity) > (col.val(a) ?? -Infinity) ? 1 : -1) * (state.sort.dir < 0 ? 1 : -1));
-  state.plotted = rows.slice(0, 6).map(w => w.name); store.set('plotted', state.plotted);
+  state.plotted = rows.map(w => w.name); store.set('plotted', state.plotted);
   renderTable(); renderChart();
 });
 $('toggleTotals').addEventListener('click', () => { state.showTotals = !state.showTotals; store.set('showTotals', state.showTotals); renderTable(); renderChart(); });
 $('clearPlot').addEventListener('click', () => { state.plotted = []; store.set('plotted', []); renderTable(); renderChart(); });
-$('colBtn').addEventListener('click', (e) => { e.stopPropagation(); $('groupmenu').classList.remove('open'); $('addmenu').classList.remove('open'); $('colmenu').classList.toggle('open'); });
+$('colBtn').addEventListener('click', (e) => { e.stopPropagation(); $('tagmenu').classList.remove('open'); $('addmenu').classList.remove('open'); $('colmenu').classList.toggle('open'); });
 document.addEventListener('click', (e) => {
   if (!$('colmenu').contains(e.target)) $('colmenu').classList.remove('open');
-  if (!$('groupmenu').contains(e.target) && document.contains(e.target)) $('groupmenu').classList.remove('open');
+  if (!$('tagmenu').contains(e.target) && document.contains(e.target)) $('tagmenu').classList.remove('open');
   if (!$('addmenu').contains(e.target) && document.contains(e.target)) $('addmenu').classList.remove('open');
   if (!$('findmenu').contains(e.target) && document.contains(e.target)) $('findmenu').classList.remove('open');
 });
@@ -2390,8 +3089,8 @@ const Demo = (() => {
     });
   }
   const demoReg = {
-    adb: { enabled: true, reason: null, version: '1.0.41', port: 5555, inventoryEveryMin: 10 },
-    sshPorts: [{ port: 8022, name: 'Termux' }, { port: 2022, name: 'UserLAnd' }],
+    adb: { enabled: true, reason: null, version: '1.0.41', port: 5555, liveEveryMin: 1, inventoryEveryMin: 1440 },
+    sshPorts: [{ port: 8022, name: 'Termux' }],
     usb: [{ serial: 'R58N70XYZ1', state: 'device', usb: true, model: 'SM-A525F', registered: null }, { serial: '9B2AY1Q8', state: 'unauthorized', usb: true, model: null, registered: null }],
     lastScan: null
   };
@@ -2408,8 +3107,8 @@ const Demo = (() => {
       build: built ? { commit: MV[d.mv], branch: 'variants', built: now - (d.mv === 'latest' ? 2 : 30) * 3600e3 } : null, building: d.building || null, error: null };
   }
   const demoMiner = {
-    enabled: true, reason: null, repo: 'https://github.com/zzpajk/CCminer-ARM-optimized.git', branch: 'variants', path: '~/ccminer/ccminer-verus', port: 8022,
-    ports: [{ port: 8022, name: 'Termux' }, { port: 2022, name: 'UserLAnd' }],
+    enabled: true, reason: null, repo: 'https://github.com/zzpajk/CCminer-ARM-optimized.git', branch: 'variants', path: '~/ccminer/ccminer-verus', port: 8022, checkEveryMin: 1440,
+    ports: [{ port: 8022, name: 'Termux' }],
     latest: { branch: 'variants', commit: MV.latest, date: Date.now() - 2.5 * 3600e3, message: 'phone-cpuwatch: the user\'s local stratum moved to 192.168.1.12', checked: Date.now() },
     library: [{ sha256: MV.dl, size: 3391204, arch: 'aarch64', added: Date.now() - 9 * 86400e3, label: 'ccminer-arm64 (downloaded)', source: 'url', url: 'https://example.org/ccminer-arm64.tar.gz' }],
     jobs: []
@@ -2476,22 +3175,40 @@ const Demo = (() => {
       ccminerProcess: d.status === 'offline' ? null : './ccminer -a verus -o stratum+tcp://192.168.1.10:8000 -u RDemo.' + d.name + ' -t ' + d.cores
     };
   }
-  // demo groups: by shelf, plus the single-board computers
-  const demoGroupNames = ['Shelf A', 'Shelf B', 'SBCs'];
-  devs.forEach((d, i) => { d.group = d.name.startsWith('sbc') ? 'SBCs' : (i < 13 ? 'Shelf A' : 'Shelf B'); });
-  function groupAction(action, body) {
-    if (action === 'assign') {
-      if (body.group && !demoGroupNames.includes(body.group)) demoGroupNames.push(body.group);
-      devs.forEach(d => { if (body.workers.includes(d.name)) d.group = body.group || null; });
+  // demo tags: by shelf, the single-board computers, and the phones fed through their battery contacts
+  const demoTags = ['Shelf A', 'Shelf B', 'SBCs', 'OTG board'];
+  devs.forEach((d, i) => { d.tags = d.name.startsWith('sbc') ? ['SBCs'] : [i < 13 ? 'Shelf A' : 'Shelf B'].concat(d.adb === 'device' && d.lvl % 4 === 0 ? 'OTG board' : []); });
+  function tagAction(action, body) {
+    const has = (d) => (d.tags || []).includes(body.tag ?? body.name ?? body.from);
+    if (action === 'add') {
+      if (!demoTags.includes(body.tag)) demoTags.push(body.tag);
+      devs.forEach(d => { if (body.workers.includes(d.name) && !has(d)) d.tags = (d.tags || []).concat(body.tag); });
+    } else if (action === 'remove') {
+      devs.forEach(d => { if (body.workers.includes(d.name)) d.tags = (d.tags || []).filter(t => t !== body.tag); });
     } else if (action === 'rename') {
-      const to = body.to.trim();
-      const i = demoGroupNames.indexOf(body.from);
-      if (i >= 0) { if (demoGroupNames.includes(to)) demoGroupNames.splice(i, 1); else demoGroupNames[i] = to; }
-      devs.forEach(d => { if (d.group === body.from) d.group = to; });
+      const to = body.to.trim(), i = demoTags.indexOf(body.from);
+      if (i >= 0) { if (demoTags.includes(to)) demoTags.splice(i, 1); else demoTags[i] = to; }
+      devs.forEach(d => { if (has(d)) d.tags = Array.from(new Set(d.tags.map(t => t === body.from ? to : t))); });
     } else if (action === 'delete') {
-      const i = demoGroupNames.indexOf(body.name); if (i >= 0) demoGroupNames.splice(i, 1);
-      devs.forEach(d => { if (d.group === body.name) d.group = null; });
+      const i = demoTags.indexOf(body.name); if (i >= 0) demoTags.splice(i, 1);
+      devs.forEach(d => { if (has(d)) d.tags = d.tags.filter(t => t !== body.name); });
     }
+  }
+  // the light reading: the hotter phones are slowed by heat, some have no battery, one hangs on a bad cable
+  const WEAK = devs.filter(d => d.adb === 'device' && d.status === 'online').sort((a, b) => a.temp - b.temp)[0];
+  function demoLive(d, now) {
+    const weak = d === WEAK, up = Math.floor((now - d.since) / 1000) + 90, step = weak || d.temp < 58 ? 0 : d.temp < 66 ? 1 : d.temp < 74 ? 3 : 4;
+    const big = [2314, 2158, 2002, 1937, 1807][step], small = step > 1 ? 1456 : 1690, usb = !weak && d.lvl % 4 === 0;
+    const perSec = weak ? 2398.1 : Math.round(d.base / 1e4) % 50 / 10;
+    return {
+      powerWarn: { counter: true, perSec, lastPerSec: perSec * 1.02, seenDay: Math.round(perSec * Math.min(up, 86400)), daySpanSec: Math.min(up, 86400), total: Math.round(perSec * up), upSec: up, level: weak ? 2 : 0, lastAt: perSec ? now - 25e3 : null, ts: now - 25e3 },
+      charger: { mA: weak ? 1000 : usb ? 500 : 1800, code: weak ? 2 : usb ? 4 : 3 },
+      contacts: usb ? { battery: false, mA: 880 + Math.round(d.base / 1e4) % 230, mV: 4467 } : weak ? { battery: false, mA: 0, mV: 173 } : { battery: true, mA: 0, mV: 4120 },
+      heat: { cut: Math.max(Math.round((1 - big / 2314) * 100), Math.round((1 - small / 1690) * 100)), level: [0, 0, 1, 1, 2][step], parts: [{ cores: 'big', step, max: 12, mhz: big, top: 2314 }, { cores: 'small', step: step > 1 ? 1 : 0, max: 8, mhz: small, top: 1690 }] },
+      clocks: [{ cores: 'small', avg: small - 4, top: 1690 }, { cores: 'big', avg: big - 21, top: 2314 }],
+      liveTs: now - 25e3, deviceUptime: up,
+      ...(usb || weak ? { noBattery: true, batteryTemp: null, batteryLevel: null, batteryMv: usb ? 4467 : 173 } : { batteryMv: 4120 })
+    };
   }
   const wobble = (d, t) => d.base * (1 + 0.04 * Math.sin(t / 3.6e6 + d.base) + 0.03 * Math.sin(t / 5.1e5 + d.temp));
   function stats() {
@@ -2500,7 +3217,7 @@ const Demo = (() => {
       const on = d.status !== 'offline' && d.status !== 'idle';
       const rep = on && d.status !== 'stale' ? wobble(d, now) : null;
       return {
-        name: d.name, group: d.group || null, status: d.status, manual: !!d.manual, address: 'RDemoWalletAddress', ip: d.ip, connections: on ? 1 : 0, software: 'ccminer/3.8.3', xnsub: true,
+        name: d.name, tags: d.tags || [], status: d.status, manual: !!d.manual, address: 'RDemoWalletAddress', ip: d.ip, connections: on ? 1 : 0, software: 'ccminer/3.8.3', xnsub: true,
         connectedSince: on ? d.since : null, lastShare: d.status === 'online' ? now - rnd() * 40e3 : now - 9 * 60e3,
         lastSeen: now, firstSeen: d.born, effHashrate: rep ? rep * (0.85 + rnd() * 0.3) : 0, repHashrate: rep,
         effShares: rep ? Math.floor(4 + d.base / 1e6 * 2.5) : 0, effSpanSec: 3600,
@@ -2510,11 +3227,13 @@ const Demo = (() => {
         cores: d.cores, ramMB: d.ramMB, batteryTemp: on && d.bat ? Math.round((d.bat + rnd()) * 10) / 10 : null, batteryLevel: on ? d.lvl : null,
         charging: d.lvl ? 'Charging' : null, load: on ? d.cores - rnd() * 0.3 : null, deviceUptime: null, agentSeen: d.manual ? null : now,
         marketName: null, android: null, root: d.root || null, rootKind: d.root && d.root !== 'no' ? d.rootKind : null, termux: d.root ? '0.118.1' : null, userland: d.userland ? '3.1.8' : null,
-        dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '',
+...(on && d.adb === 'device' ? demoLive(d, now) : {}),
+        dataFreeMB: null, androidId: d.root ? d.aid : null, dupOf: null, notes: d.notes || '', label: d.label || null,
         conn: { adb: d.adb, adbMsg: d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : null, adbPort: !!d.adb && d.adb !== 'closed',
-          ports: d.status === 'offline' ? { 8022: false, 2022: false } : { 8022: !/^sbc/.test(d.name), 2022: !!d.userland }, ts: now - 20e3 },
+          ports: d.status === 'offline' ? { 8022: false } : { 8022: !/^sbc/.test(d.name) }, ts: now - 20e3 },
         invTs: d.root ? now - d.invAgo : null, invError: null, inv: invFor(d, now),
-        minerBin: minerFor(d, now)
+        minerBin: minerFor(d, now),
+        farm: d.adb === 'device' && d.root === 'yes' ? demoFarm(d, now) : null
       };
     });
     workers.forEach(w => { if (w.inv) w.dataFreeMB = w.inv.dataFreeMB; });
@@ -2527,7 +3246,7 @@ const Demo = (() => {
         accepted: workers.reduce((a, w) => a + w.accepted, 0), rejected: workers.reduce((a, w) => a + w.rejected, 0),
         avgTemp: temps.reduce((a, b) => a + b, 0) / temps.length, maxTemp: Math.max(...temps)
       },
-      groups: demoGroupNames.map(n => ({ name: n, members: devs.filter(d => d.group === n).length })),
+      tags: demoTags.map(n => ({ name: n, members: devs.filter(d => (d.tags || []).includes(n)).length })),
       registry: demoReg,
       workers
     };
@@ -2581,8 +3300,8 @@ const Demo = (() => {
   // remote commands demo: fake results so the panel can be tried without devices
   const sshDemo = {
     enabled: true, sshEnabled: true, user: 'eek', port: 8022, timeoutSec: 60, allowCustom: true, proxyUser: 'pi',
-    ports: [{ port: 8022, name: 'Termux', user: 'eek', authMode: 'password' }, { port: 2022, name: 'UserLAnd', user: 'root', authMode: 'password' }], authMode: 'password', hostKeyCheck: 'off',
-    channels: [{ id: 'ssh:8022', kind: 'ssh', port: 8022, name: 'Termux SSH (8022)', reason: null }, { id: 'ssh:2022', kind: 'ssh', port: 2022, name: 'UserLAnd SSH (2022)', reason: null },
+    ports: [{ port: 8022, name: 'Termux', user: 'eek', authMode: 'password' }], authMode: 'password', hostKeyCheck: 'off',
+    channels: [{ id: 'ssh:8022', kind: 'ssh', port: 8022, name: 'Termux SSH (8022)', reason: null }, 
       { id: 'adb', kind: 'adb', name: 'ADB shell', reason: null }, { id: 'adbroot', kind: 'adb', name: 'ADB root shell', reason: null }],
     publicKey: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoKeyOnlyForTheDemoPageNotARealKey0000 pi@verusproxy',
     presets: [{ name: 'Uptime', command: 'uptime' }, { name: 'ccminer running?', command: "pgrep -af ccminer || echo 'ccminer is NOT running'" },
@@ -2600,7 +3319,7 @@ const Demo = (() => {
   function sshSummary(r) {
     const c = { ok: 0, failed: 0, running: 0 };
     r.targets.forEach(t => { if (t.state === 'ok') c.ok++; else if (t.state === 'running' || t.state === 'queued') c.running++; else c.failed++; });
-    const via = r.channel === 'adb' ? 'ADB' : r.channel === 'adbroot' ? 'ADB root' : (r.port === 2022 ? 'UserLAnd 2022' : 'Termux 8022');
+    const via = r.channel === 'adb' ? 'ADB' : r.channel === 'adbroot' ? 'ADB root' : 'Termux ' + (r.port || 8022);
     return { id: r.id, t: r.t, by: 'admin', command: r.command, preset: r.preset, channel: r.channel || 'ssh', port: r.port || 8022, via, count: r.targets.length, ...c, done: c.running === 0 };
   }
   function sshInfo() { sshDemo.runs = sshRuns.map(sshSummary); return sshDemo; }
@@ -2626,32 +3345,33 @@ const Demo = (() => {
     return { ok: true, id: r.id };
   }
   function sshGet(id) { const r = sshRuns.find(x => x.id === id); return Object.assign({}, r, { summary: sshSummary(r) }); }
-  function addDevices(list, group) {
+  function addDevices(list, tag) {
     const results = [];
     for (const d of list) {
       const name = d.name || d.ip;
       if (!/^(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(d.ip)) { results.push({ name, ip: d.ip, ok: false, error: d.ip + ' is not a local network address' }); continue; }
       if (!devs.some(x => x.name === name)) {
-        devs.push({ name, manual: true, group: group || null, ip: d.ip, status: 'idle', make: null, model: null, soc: null, os: null, kernel: null, arch: null, cores: null, ramMB: null,
+        devs.push({ name, manual: true, tags: tag ? [tag] : [], ip: d.ip, status: 'idle', make: null, model: null, soc: null, os: null, kernel: null, arch: null, cores: null, ramMB: null,
           base: 0, temp: 0, bat: null, lvl: null, since: Date.now(), born: Date.now(), acc: 0, rej: 0 });
-        if (group && !demoGroupNames.includes(group)) demoGroupNames.push(group);
+        if (tag && !demoTags.includes(tag)) demoTags.push(tag);
       }
       results.push({ name, ip: d.ip, ok: true });
     }
     return { ok: results.some(r => r.ok), results };
   }
   function forget(name) { const i = devs.findIndex(d => d.name === name && d.manual); if (i >= 0) devs.splice(i, 1); }
-  function newPhone(name, ip, make, model, group) {
-    devs.push({ name, manual: true, group: group || null, ip, status: 'idle', make, model, soc: 'Snapdragon 720G', os: 'Android 13', kernel: '4.14.190', arch: 'aarch64', cores: 8, ramMB: 6000,
+  function newPhone(name, ip, make, model, tag) {
+    devs.push({ name, manual: true, tags: tag ? [tag] : [], ip, status: 'idle', make, model, soc: 'Snapdragon 720G', os: 'Android 13', kernel: '4.14.190', arch: 'aarch64', cores: 8, ramMB: 6000,
       base: 0, temp: 0, bat: 31.5, lvl: 88, since: Date.now() - 3600e3, born: Date.now(), acc: 0, rej: 0, root: 'yes', rootKind: 'Magisk', adb: 'device', userland: false,
       aid: Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join(''), invAgo: 1000, notes: '' });
-    if (group && !demoGroupNames.includes(group)) demoGroupNames.push(group);
+    if (tag && !demoTags.includes(tag)) demoTags.push(tag);
   }
   function regAction(path, body) {
     const d = devs.find(x => x.name === body.worker || (body.workers && body.workers[0] === x.name));
     if (path === 'registry/refresh') { if (d && d.adb === 'device') { d.invAgo = 0; return { ok: true, results: [{ name: d.name, ok: true }] }; } return { ok: false, results: [{ name: body.workers[0], ok: false, error: d && d.adb === 'unauthorized' ? 'Phone has not allowed this proxy: accept "Allow USB debugging" on the phone, or use "Install ADB key".' : 'Nothing listening on the ADB port (is TCP ADB enabled on the phone?)' }] }; }
     if (path === 'registry/reconnect') return d && d.adb ? { ok: d.adb === 'device', state: d.adb, error: d.adb === 'device' ? null : 'ADB: ' + d.adb } : { ok: false, error: 'Phone not reachable on the network.' };
     if (path === 'registry/reboot') return d && d.adb === 'device' ? { ok: true } : { ok: false, error: 'ADB not connected' };
+    if (path === 'devices/label') { if (d) d.label = String(body.label || '').trim().slice(0, 40) || null; return { ok: true, label: d ? d.label : null }; }
     if (path === 'devices/notes') { if (d) d.notes = String(body.notes || '').slice(0, 500); return { ok: true }; }
     if (path === 'registry/install-key') { const r = sshStart({ workers: body.workers, command: "K='QAAAAJ...demo pi@verusproxy'; su -c \"... >> /data/misc/adb/adb_keys ...\"", channel: null, port: 8022 }); setTimeout(() => { if (d) d.adb = 'device'; }, 1500); return r; }
     if (path === 'registry/scan') {
@@ -2668,24 +3388,30 @@ const Demo = (() => {
     }
     if (path === 'registry/add-found') {
       const res = [];
-      for (const e of body.devices) { const f = demoReg.lastScan.found.find(x => x.ip === e.ip); newPhone(e.name, e.ip, f.make, f.marketName, body.group); f.knownAs = e.name; res.push({ ip: e.ip, name: e.name, ok: true }); }
+      for (const e of body.devices) { const f = demoReg.lastScan.found.find(x => x.ip === e.ip); newPhone(e.name, e.ip, f.make, f.marketName, body.tag); f.knownAs = e.name; res.push({ ip: e.ip, name: e.name, ok: true }); }
       return { ok: true, added: res.length, results: res };
     }
     if (path === 'registry/usb-enable') {
       const u = demoReg.usb.find(x => x.serial === body.serial);
       const name = body.name || 'phone-usb';
-      newPhone(name, '192.168.1.150', 'Samsung', 'Galaxy A52', body.group); u.registered = name;
+      newPhone(name, '192.168.1.150', 'Samsung', 'Galaxy A52', body.tag); u.registered = name;
       return { ok: true, name, ip: '192.168.1.150' };
     }
     return { ok: false, error: 'unknown action' };
   }
-  return { stats, history, pools, poolAction, groupAction, sshInfo, sshStart, sshGet, addDevices, forget, regAction, minerInfo, minerJob, minerAction };
+  return { stats, history, pools, poolAction, tagAction, sshInfo, sshStart, sshGet, addDevices, forget, regAction, minerInfo, minerJob, minerAction };
 })();
 
 // ---------- boot ----------
 renderColMenu();
+(() => { let t = null; try { t = localStorage.getItem('vp.tab'); } catch (e) {} const m = /[?&]tab=(\w+)/.exec(location.search); showTab(m ? m[1] : t); })();
+{ const m = /[?&]theme=(light|dark)/.exec(location.search); if (m) document.documentElement.setAttribute('data-theme', m[1]); }
+// ?still: no animations (for screenshots)
+if (/[?&]still\b/.test(location.search)) { const st = document.createElement('style'); st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); }
 if (/[?&]demo\b/.test(location.search) || location.protocol === 'file:') startDemo();
 else { loadStats().then(() => { if (!state.demo) loadHistory(); }); }
+// ?open=<device>: open that device's side panel once the data is in (handy for links and screenshots)
+{ const m = /[?&]open=([^&]+)/.exec(location.search); if (m) { const name = decodeURIComponent(m[1]); const tryOpen = () => { if (state.stats && state.stats.workers.some(w => w.name === name)) { clearInterval(t); openDrawer(name); return true; } return false; }; const t = setInterval(tryOpen, 300); tryOpen(); setTimeout(() => clearInterval(t), 15000); } }
 setInterval(() => { if (!state.demo) loadStats(); }, 10000);
 setInterval(() => { if (!state.demo) loadHistory(); }, 60000);
 })();
