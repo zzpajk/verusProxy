@@ -110,7 +110,7 @@ Devices are matched by worker name, so keep names unique and stable. Anyone who 
 
 ## Adding devices by hand
 
-To see (and SSH into) devices that aren't mining through the proxy yet, open **Add devices** under the table and paste one per line, a name and its IP address, or just the address (then the address is its name):
+To see (and SSH into) devices that aren't mining through the proxy yet, open **Add phones → Add by address** and paste one per line, a name and its IP address, or just the address (then the address is its name):
 
 ```
 phone21 192.168.1.61
@@ -233,11 +233,15 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 
 **Device details.** Click a device's name (or *Details*): all facts, connection state with the reason when something doesn't work, notes (kept on the proxy), and actions: *Refresh info*, *Reconnect ADB*, *Reboot*, *Install ADB key*, *Run command*, *Remove*.
 
-**Finding phones** (*Find phones* under the table):
-- **On USB** — phones plugged into the proxy machine. *Switch to WiFi & add* runs `adb tcpip 5555`, reads the phone's WiFi address, connects and adds it under the name you type. Unplug it afterwards. Phones that still have to accept the USB debugging prompt are listed too.
-- **On the network** — *Scan network* tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`) and lists what answers with model and name. Tick the new ones, check the names, pick a tag, *Add selected*. The suggested name is unique and the same as the pool worker name the farm profile gives the phone (`s8-361b02`: short model and the end of the serial number; the Android ID when there is no serial number), so mining data joins up. A name another phone has is refused.
+**Adding phones** (*Add phones*, top right): opens a window that scans the network and goes from there to a finished phone.
+1. **Scan.** Tries port 5555 on every address of the proxy's own `/24` (or the ranges in `adb.scan`), silent addresses twice, since a phone with its screen off can take seconds to answer. About 25 s; it starts by itself when the last scan is over 10 minutes old.
+2. **Check the list.** New phones come first, ready ones are ticked. Others say what they need: *Allow* on the phone, waking up, or that they are no phone. Known phones at a new address are listed with *Update address*; the ones already added are only counted. The suggested name is unique and the same as the pool worker name the farm profile gives the phone (`s8-361b02`: short model and the end of the serial number; the Android ID when there is no serial number), so mining data joins up. A name another phone has is refused.
+3. **Pick a tag** for all of them, also a new one; the last one used is remembered. Tags with settings of their own in `farm.tags` are offered even when no phone has them yet: a phone only gets those settings with exactly that tag.
+4. ***Add and set up*** adds the phones and shows the set-up plan for the tag (see *Set up a tag*); nothing changes on the phones until you confirm it. *Add only* just adds them.
 
-**Phones are recognised by serial number and Android ID**, so a phone that gets a new address from DHCP is updated by the next scan, and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
+**On USB** (same window, when one is plugged into the proxy machine): *Switch to WiFi & add* runs `adb tcpip 5555`, reads the phone's WiFi address, connects and adds it under the name you type. Unplug it afterwards. **Add by address** is described under *Adding devices by hand*.
+
+**Phones are recognised by serial number and Android ID**, so a phone that gets a new address from DHCP is found by the next scan (*Update address*), and a phone listed twice under two names (renamed worker, added twice) is flagged as *same phone as …*.
 
 **ADB in Remote commands.** The panel's second box picks the way in: *Termux SSH (8022)*, *UserLAnd SSH (2022)* (from `ssh.ports`), *ADB shell* or *ADB root shell*. ADB channels work without SSH (but still need the dashboard login). *ADB root shell* needs root granted to *Shell* (`com.android.shell`) in Magisk/KernelSU; the device details show whether it is.
 
@@ -253,7 +257,7 @@ The *Power warnings* and *Slowed by heat* filters list the phones concerned, and
 | `tempEveryMin` | `3` | phones where the reading above finds no CPU sensor: how often the temperature is read |
 | `powerEveryMin` | `10` | phones without a low-voltage counter: how often the kernel log is searched; `0` = off |
 | `parallel` | `6` | phones worked on at the same time |
-| `scan` | `[]` | ranges for *Scan network*, e.g. `["192.168.1.0/24"]`; empty = the proxy's own networks |
+| `scan` | `[]` | ranges for the scan in *Add phones*, e.g. `["192.168.1.0/24"]`; empty = the proxy's own networks |
 | `scanTimeoutSec` | `3` | how long a scan waits for each address (0.5-15). A phone whose screen is off can need seconds for its first answer. An empty /24 takes about 25 s |
 | `scanRetries` | `1` | how often addresses that gave no answer are tried again (0-5); `0` = off. Addresses that refused the connection are not tried again |
 

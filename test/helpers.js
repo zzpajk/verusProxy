@@ -40,7 +40,7 @@ class Phone {
         if (this.broken && this.broken.test(script)) return { code: 1, out: '', err: 'broken on purpose' };
         if (this.hang && this.hang.test(script)) { await sleep(this.hangMs || 600); return { code: null, out: '', err: '', timedOut: true }; }
         if (/am start -n com\.termux/.test(script)) { d.add('foreground'); this.open(); }
-        else if (/full-upgrade/.test(script)) { if (!this.unpacked) return { code: 1, out: '', err: 'no apt' }; this.openssh = true; this.startSshd(); }
+        else if (/full-upgrade/.test(script)) { if (!this.unpacked) return { code: 1, out: '', err: 'no apt' }; this.openssh = true; this.startSshd(); if (!this.sshdMs) await sleep(10); }   // (the real step waits a second for sshd)
         else if (/openssh is not installed/.test(script)) { if (!this.openssh) return { code: 1, out: 'openssh is not installed in Termux (pkg install openssh)', err: '' }; this.startSshd(); }
         else if (/set-disabled/.test(script)) d.add('lockScreen');
         else if (/battery unplug/.test(script)) d.add('batterySpoof');

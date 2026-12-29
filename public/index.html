@@ -309,16 +309,59 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
 .conn-row .why { color: var(--muted); font-size: 12px; }
 .drawer textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; font-size: 13px; color: var(--ink); background: var(--page); border: 0;
   box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; padding: 8px 10px; }
-.colmenu .panel.xwide { width: min(480px, calc(100vw - 32px)); padding: 10px; }
-.find h4 { font-size: 13px; margin: 4px 0 6px; font-weight: 600; }
-.find .help { color: var(--muted); font-size: 12.5px; margin: 0 0 8px; line-height: 1.45; }
-.find-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 2px; border-top: 1px solid var(--grid); font-size: 13px; }
-.find-row .what { min-width: 0; }
-.find-row .what .dim { color: var(--muted); font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.find-row input[type=text] { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; height: 28px; padding: 0 8px; width: 130px; }
-.find .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; color: var(--ink-2); }
-.find .bar select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; height: 28px; padding: 0 6px; max-width: 160px; }
-.find .sep { border-top: 1px solid var(--grid); margin: 12px 0 8px; }
+.setup-strip[hidden] { display: none; }
+.btn.primary { background: var(--ink); color: var(--surface); box-shadow: none; font-weight: 600; }
+.btn.primary:hover { background: var(--ink-2); }
+.btn:focus-visible, .find-dlg input:focus-visible, .find-dlg select:focus-visible, .find-dlg summary:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+#tbl td.none { text-align: center; padding: 32px 12px; color: var(--ink-2); line-height: 2.6; white-space: normal; }
+.find-dlg { padding: 0; max-height: min(860px, 94vh); }
+.find-dlg[open] { display: flex; flex-direction: column; }
+.find-head { display: flex; align-items: center; padding: 12px 16px 4px; }
+.find-head h3 { margin: 0; font-size: 16px; }
+.find-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 16px 10px; font-size: 13px; border-bottom: 1px solid var(--grid); }
+.find-top progress { flex: 0 1 160px; min-width: 80px; height: 8px; accent-color: var(--s1); }
+.find-dlg .dim { color: var(--ink-2); font-size: 12.5px; }
+.find-body { overflow: auto; padding: 4px 16px 14px; flex: 1 1 auto; min-height: 120px; }
+.find-body .help { color: var(--ink-2); font-size: 12.5px; margin: 6px 0; line-height: 1.45; }
+.find-msg:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 0 6px; }
+.find-msg .dr-msg { margin: 0; }
+.find-h { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; }
+.find-h h4 { font-size: 14px; margin: 0; font-weight: 600; flex: 1; }
+.find-all { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.find-new { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 230px); gap: 4px 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+.find-new > input { margin-top: 3px; }
+.find-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--grid); font-size: 13px; }
+.find-dlg .what { flex: 1 1 200px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.find-dlg .what .dim { font-weight: 400; margin-left: 8px; }
+.find-dlg .st { font-weight: 400; margin-top: 2px; }
+.find-dlg input[type=text], .find-dlg select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; height: 32px; padding: 0 8px; min-width: 0; }
+.find-new .nm input { width: 100%; }
+.find-dlg input[aria-invalid=true] { box-shadow: inset 0 0 0 1px var(--critical); }
+.find-new .bad { color: var(--critical); font-size: 12.5px; margin-top: 2px; }
+.find-new .bad:empty { display: none; }
+.usb-act { display: flex; flex-wrap: wrap; gap: 6px; }
+.usb-act .btn { height: 32px; }
+.find-empty { margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: var(--wash); font-size: 13px; line-height: 1.5; }
+.find-empty ul { margin: 6px 0 10px; padding-left: 18px; color: var(--ink-2); }
+.find-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.find-sec { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 8px; font-size: 13px; }
+.find-sec summary { cursor: pointer; padding: 4px 0; color: var(--ink-2); }
+.find-foot { border-top: 1px solid var(--grid); padding: 10px 16px 12px; }
+.find-foot[hidden] { display: none; }
+.find-actrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.find-tag { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.find-tag select { max-width: 180px; }
+.find-note { color: var(--ink-2); font-size: 12.5px; margin-top: 6px; line-height: 1.4; }
+@media (max-width: 560px) {
+  .find-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .find-new { grid-template-columns: 18px minmax(0, 1fr); }
+  .find-new .nm { grid-column: 2; }
+  .find-dlg input[type=text], .find-dlg select { font-size: 16px; height: 36px; }
+  .find-actrow .spacer { display: none; }
+  .find-tag, .find-tag select { flex: 1 1 100%; max-width: none; }
+  .find-actrow > input { flex: 1 1 100%; }
+  .find-actrow .btn { flex: 1; height: 40px; }
+}
 /* miner versions */
 .mv-card { margin-top: 12px; padding: 14px 16px 12px; }
 .mv-src { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
@@ -357,6 +400,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
       <a id="logout" href="logout" hidden class="logout">Log out</a>
     </div>
     <span class="spacer"></span>
+    <button class="btn primary" id="findBtn" title="Find new phones on the network or on USB, or add devices by address">Add phones</button>
     <div class="seg" id="themeSeg" role="group" aria-label="Theme">
       <button data-v="auto" title="Follow the system setting">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
     </div>
@@ -434,8 +478,6 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
       <span id="tableNote">Tick a device to plot it. Click a column to sort.</span>
       <button class="btn" id="manageBtn" aria-expanded="false" aria-controls="manageItems">Manage ▾</button>
       <span id="manageItems" hidden>
-      <div class="colmenu" id="findmenu" hidden><button class="btn" id="findBtn" title="Phones on USB, and phones on the network with ADB on">Find phones</button><div class="panel xwide" id="findPanel"></div></div>
-      <div class="colmenu" id="addmenu"><button class="btn" id="addBtn" title="Add devices by IP address, e.g. to reach them over SSH before they mine">Add devices</button><div class="panel wide" id="addPanel"></div></div>
       <div class="colmenu" id="tagmenu"><button class="btn" id="tagBtn">Tags</button><div class="panel wide" id="tagPanel"></div></div>
       <div class="colmenu" id="colmenu"><button class="btn" id="colBtn">Columns</button><div class="panel" id="colPanel"></div></div>
       </span>
@@ -1276,6 +1318,13 @@ function renderTable() {
     }
     tb.appendChild(tr);
   }
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = cols.length; td.className = 'none';
+    const none = !state.stats.workers.length;
+    td.textContent = none ? 'No phones yet.' : 'No device matches the filters.';
+    if (none) { const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Add phones'; b.addEventListener('click', () => openFind()); td.append(document.createElement('br'), b); }
+    tr.appendChild(td); tb.appendChild(tr);
+  }
   const f = filters();
   $('filterCount').textContent = filterActive(f) ? rows.length + ' of ' + state.stats.workers.length + ' devices' : state.stats.workers.length + ' devices';
   $('clearFilters').hidden = !filterActive(f);
@@ -1488,7 +1537,7 @@ function parseDeviceLines(text) {
   return out;
 }
 function renderAddPanel(result) {
-  const p = $('addPanel'); p.textContent = '';
+  const p = $('addPanel'); if (!p) return; p.textContent = '';
   const f = document.createElement('div'); f.className = 'add-form';
   const help = document.createElement('p'); help.className = 'help';
   help.textContent = 'One device per line: a name and its IP address, or just the address. Use the device\'s worker name, so it joins up when it starts mining. Added devices show as "Not mining" while their SSH port answers.';
@@ -1517,7 +1566,8 @@ function renderAddPanel(result) {
     const failed = new Set((res.results || []).filter(x => !x.ok).map(x => x.ip));
     state.addDraft = devices.filter(d => failed.has(d.ip)).map(d => d.line).join('\n');
     await loadStats(true);
-    renderAddPanel(res);
+    renderAddPanel(Object.assign({ tag }, res));
+    if (find.draw) find.draw(true);
   });
   row.append(tsel, spacer, go);
   f.append(help, ta, row);
@@ -1529,18 +1579,12 @@ function renderAddPanel(result) {
     for (const x of (result.results || []).filter(x => !x.ok)) {
       const d = document.createElement('div'); d.className = 'bad'; d.textContent = (x.name && x.name !== x.ip ? x.name + ': ' : '') + x.error; r.appendChild(d);
     }
+    const reg = state.stats.registry;
+    if (okN && result.tag && reg && reg.adb && reg.adb.enabled) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Set up "' + result.tag + '"…'; b.addEventListener('click', () => find.setUp(result.tag)); r.appendChild(b); }
     f.appendChild(r);
   }
   p.appendChild(f);
 }
-$('addBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  const open = !$('addmenu').classList.contains('open');
-  $('colmenu').classList.remove('open'); $('tagmenu').classList.remove('open'); $('findmenu').classList.remove('open');
-  $('addmenu').classList.toggle('open', open);
-  if (open) { renderAddPanel(); $('addText').focus(); }
-});
-
 function togglePlot(name, on) {
   state.plotted = on ? Array.from(new Set(state.plotted.concat(name))) : state.plotted.filter(n => n !== name);
   store.set('plotted', state.plotted);
@@ -1944,14 +1988,15 @@ function renderSetupStrip() {
   bb.textContent = going ? 'Setting up "' + jb.tag + '": ' + batchDone(jb) + ' of ' + jb.total + '…' : 'Set up a tag…';
   bb.title = 'Set up all phones with one tag, also new ones, several at a time';
   bb.disabled = !(state.stats.registry && state.stats.registry.adb && state.stats.registry.adb.enabled);
-  bb.addEventListener('click', openBatch);
+  bb.addEventListener('click', () => openBatch());
   strip.appendChild(bb);
   strip.appendChild(ap);
 }
 // ---------- set up all phones with a tag (lib/farm_batch.js does the work; this shows it) ----------
 const BATCH = { waiting: ['--muted', 'waiting'], checking: ['--s1', 'checking'], planned: ['--s1', 'to set up'], running: ['--s1', 'working'], ready: ['--good', 'ready'], manual: ['--warning', 'needs you'], failed: ['--critical', 'failed'], stopped: ['--muted', 'stopped'], skipped: ['--serious', 'skipped'] };
 function batchDone(j) { return j.total - ['waiting', 'checking', 'planned', 'running'].reduce((n, k) => n + ((j.counts || {})[k] || 0), 0); }
-function openBatch() {
+// tag: check the phones with this tag right away
+function openBatch(tag) {
   if (document.querySelector('.batch-dlg')) return;
   const dlg = document.createElement('dialog'); dlg.className = 'keys-dlg batch-dlg';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -1960,7 +2005,7 @@ function openBatch() {
   const body = el('div'), title = el('h3', '', 'Set up all phones with this tag'); title.id = 'batchTitle'; dlg.setAttribute('aria-labelledby', 'batchTitle');
   const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Tag');
   for (const n of tagNames()) { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }
-  if ($('fTag').value) sel.value = $('fTag').value;
+  if (tag || $('fTag').value) sel.value = tag || $('fTag').value;
   const post = async (action, b) => {
     sending = true; msg = ''; draw();
     const r = await regAction('farm/batch/' + action, b);
@@ -1973,8 +2018,9 @@ function openBatch() {
     body.textContent = '';
     const going = job && (job.state === 'planning' || job.state === 'running');
     const top = el('div', 'batch-top');
-    if (!job || fresh) {
-      if (!sel.options.length) { body.appendChild(el('div', 'batch-note', 'There are no tags yet. Give the phones a tag first: "Find phones" can do that while adding them.')); }
+    if (sending && !job) body.appendChild(el('div', 'batch-note', 'Checking the phones…'));
+    else if (!job || fresh) {
+      if (!sel.options.length) { body.appendChild(el('div', 'batch-note', 'There are no tags yet. Give the phones a tag first: "Add phones" can do that while adding them.')); }
       else {
         const go = btn('Check these phones', () => post('plan', { tag: sel.value })); go.disabled = sending;
         top.append(sel, go);
@@ -1985,7 +2031,7 @@ function openBatch() {
       const head = { planning: 'Checking the phones with tag "' + job.tag + '"', planned: n ? n + ' of ' + job.total + ' phones with tag "' + job.tag + '" to set up, ' + job.parallel + ' at a time' : 'Nothing to set up for tag "' + job.tag + '"', running: 'Setting up "' + job.tag + '": ' + batchDone(job) + ' of ' + job.total + ' finished', done: 'Finished: tag "' + job.tag + '"', stopped: 'Stopped: tag "' + job.tag + '"' }[job.state];
       top.appendChild(el('strong', '', head));
       if (going) { const b = btn(job.stopping ? 'Stopping…' : 'Stop', () => post('stop', { id: job.id })); b.disabled = job.stopping || sending; top.appendChild(b); }
-      if (job.state === 'planned' && n) { const b = btn('Set up ' + n + ' phone' + (n === 1 ? '' : 's'), () => post('start', { id: job.id })); b.disabled = sending; top.appendChild(b); }
+      if (job.state === 'planned' && n) { const b = btn('Set up ' + n + ' phone' + (n === 1 ? '' : 's'), () => post('start', { id: job.id })); b.classList.add('primary'); b.disabled = sending; top.appendChild(b); }
       if (!going) top.appendChild(btn('New check…', () => { fresh = true; draw(); }));
       body.appendChild(top);
       if (job.state === 'planned' && n) body.appendChild(el('div', 'batch-note', 'Each phone is repeated until it is ready, at most ' + job.rounds + ' rounds and ' + job.phoneMin + ' minutes. Later rounds can add steps that a new phone cannot show yet, like the miner. Termux is never reinstalled.'));
@@ -2014,7 +2060,7 @@ function openBatch() {
   dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); loadStats(true); });
   document.body.appendChild(dlg); dlg.showModal();
   if (state.demo) { body.appendChild(el('div', 'batch-note', 'Not part of the demo.')); return; }
-  draw(); load();
+  if (tag) post('plan', { tag }); else { draw(); load(); }
 }
 async function applyToDrifted() {
   const names = (state.stats ? state.stats.workers : []).filter(w => setupState(w) === 'drifted').map(w => w.name);
@@ -2059,7 +2105,7 @@ $('manageBtn').addEventListener('click', () => {
   const open = $('manageItems').hidden;
   $('manageItems').hidden = !open;
   $('manageBtn').setAttribute('aria-expanded', String(open));
-  if (!open) for (const id of ['colmenu', 'tagmenu', 'addmenu', 'findmenu']) $(id).classList.remove('open');
+  if (!open) for (const id of ['colmenu', 'tagmenu']) $(id).classList.remove('open');
 });
 
 async function loadPools() {
@@ -2330,13 +2376,11 @@ async function loadStats(force) {
   // tag lines depend on membership: redraw the chart only when that changes
   const sig = ws.map(w => w.name + '=' + tagsOf(w).join(',')).join('|') + '#' + Array.from(known).join('|');
   if (sig !== state.tagSig) { state.tagSig = sig; renderChart(); }
-  const reg = state.stats.registry;
-  $('findmenu').hidden = !(reg && reg.adb && (reg.adb.enabled || state.demo));
   $('fRoot').hidden = !ws.some(w => w.root);
   renderKpis(); renderSetupStrip(); renderTable();
   syncMoreFilters();
   renderDrawer();
-  if ($('findmenu').classList.contains('open') && !$('findPanel').contains(document.activeElement)) renderFindPanel();
+  if (find.draw) find.draw();
   loadPools();
   loadSsh();
   loadMiner().then(minerPoll);
@@ -2965,109 +3009,298 @@ $('mvAction').addEventListener('change', renderMiner);
 $('mvPort').addEventListener('change', renderMiner);
 $('mvCheckAll').addEventListener('click', () => minerRun('check', filtered().map(w => w.name), { port: Number($('mvPort').value) || undefined }));
 
-// ---------- device registry: find phones (USB + network scan) ----------
-const slug = (s) => String(s || '').replace(/[^a-zA-Z0-9._@-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
-function renderFindPanel(result) {
-  const p = $('findPanel'); p.textContent = '';
-  const reg = (state.stats && state.stats.registry) || {};
-  const box = document.createElement('div'); box.className = 'find'; p.appendChild(box);
-  const help = (t) => { const e = document.createElement('p'); e.className = 'help'; e.textContent = t; box.appendChild(e); return e; };
-  const h4 = (t) => { const e = document.createElement('h4'); e.textContent = t; box.appendChild(e); };
-  if (!reg.adb || !reg.adb.enabled) { help(reg.adb ? reg.adb.reason : 'ADB is off.'); return; }
-  const say = (r) => { if (!r) return; const e = document.createElement('div'); e.className = 'dr-msg' + (r.bad ? ' bad' : ''); e.textContent = r.text; box.appendChild(e); };
-  // USB
-  h4('On USB');
-  help('Phones plugged into the proxy machine. "Switch to WiFi" turns on ADB over WiFi (port ' + reg.adb.port + ') and adds the phone by its WiFi address; unplug it afterwards.');
-  if (!reg.usb || !reg.usb.length) help('No phones on USB right now.');
-  for (const u of reg.usb || []) {
-    const row = document.createElement('div'); row.className = 'find-row';
-    row.appendChild(dot(u.state === 'device' ? '--good' : '--warning', '', 'status'));
-    const what = document.createElement('div'); what.className = 'what'; what.textContent = u.model || u.serial;
-    const dim = document.createElement('span'); dim.className = 'dim'; dim.textContent = u.serial + ' · ' + (u.state === 'device' ? 'ready' : u.state); what.appendChild(dim);
-    row.appendChild(what);
-    const right = document.createElement('div');
-    if (u.registered) right.textContent = 'Added as ' + u.registered;
-    else if (u.state === 'unauthorized') { right.className = 'dim'; right.textContent = 'Accept "Allow USB debugging" on the phone'; right.style.fontSize = '12px'; right.style.color = css('--ink-2'); }
-    else if (u.state === 'device') {
-      const inp = document.createElement('input'); inp.type = 'text'; inp.value = u.suggestedName || slug(u.model) || 'phone'; inp.setAttribute('aria-label', 'Name for ' + (u.model || u.serial));
-      const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Switch to WiFi & add';
-      b.addEventListener('click', async () => {
-        b.disabled = true; b.textContent = 'Switching…';
-        const r = await regAction('registry/usb-enable', { serial: u.serial, name: inp.value.trim(), tag: $('findTag') ? askTag($('findTag').value) || null : null });
-        await loadStats(true);
-        renderFindPanel(r.ok ? { text: 'Added ' + r.name + ' at ' + r.ip + '. You can unplug it now.' } : { text: r.error, bad: true });
-      });
-      right.style.display = 'flex'; right.style.gap = '6px'; right.append(inp, b);
-    }
-    row.appendChild(right);
-    box.appendChild(row);
-  }
-  // network scan
-  const sep = document.createElement('div'); sep.className = 'sep'; box.appendChild(sep);
-  h4('On the network');
-  const scan = reg.lastScan;
-  help('Looks for phones with ADB on port ' + reg.adb.port + (scan ? ' in ' + scan.ranges.join(', ') : ' on the proxy\'s local network') + '. Known phones that got a new address are updated automatically (matched by Android ID).');
-  const bar = document.createElement('div'); bar.className = 'bar';
-  const sb = document.createElement('button'); sb.className = 'btn small'; sb.textContent = state.scanning ? 'Scanning, about half a minute…' : 'Scan network'; sb.disabled = !!state.scanning;
-  sb.addEventListener('click', async () => {
-    state.scanning = true; renderFindPanel();
-    const r = await regAction('registry/scan', {});
-    state.scanning = false;
-    if (state.demo && r.ok) state.stats.registry.lastScan = r;
-    await loadStats(true);
-    renderFindPanel(r.ok ? null : { text: r.error, bad: true });
-  });
-  bar.appendChild(sb);
-  if (scan) { const t = document.createElement('span'); t.textContent = 'Last scan ' + fmtAgo(scan.t, Date.now()) + ' · ' + scan.found.length + ' with ADB open'; bar.appendChild(t); }
-  box.appendChild(bar);
-  const picks = [];
-  for (const f of (scan && scan.found) || []) {
-    const row = document.createElement('div'); row.className = 'find-row';
-    const known = f.knownAs;
-    let cb = null;
-    if (known) row.appendChild(dot('--good', '', 'status'));
-    else { cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = f.state === 'device'; cb.setAttribute('aria-label', 'Add ' + f.ip); row.appendChild(cb); }
-    const what = document.createElement('div'); what.className = 'what';
-    what.textContent = f.marketName || f.model || (f.state === 'unauthorized' ? 'Phone (not allowed yet)' : 'Unknown device');
-    const dim = document.createElement('span'); dim.className = 'dim';
-    dim.textContent = [f.ip, f.make, f.state === 'device' ? null : f.state === 'unauthorized' ? 'needs "Allow USB debugging"' : f.state].filter(Boolean).join(' · ');
-    what.appendChild(dim); row.appendChild(what);
-    const right = document.createElement('div');
-    if (known) { right.textContent = known + (f.moved ? ' (address updated)' : ''); right.style.color = css('--ink-2'); right.style.fontSize = '12.5px'; }
-    else {
-      const inp = document.createElement('input'); inp.type = 'text'; inp.value = f.suggestedName; inp.setAttribute('aria-label', 'Name for ' + f.ip);
-      right.appendChild(inp); picks.push({ f, cb, inp });
-    }
-    row.appendChild(right);
-    box.appendChild(row);
-  }
-  if (picks.length) {
-    const bar2 = document.createElement('div'); bar2.className = 'bar';
-    bar2.appendChild(document.createTextNode('Tag'));
-    const tsel = tagSelect('No tag', 'Tag for the added phones'); tsel.id = 'findTag';
-    const sp = document.createElement('span'); sp.className = 'spacer';
-    const add = document.createElement('button'); add.className = 'btn small'; add.textContent = 'Add selected';
-    add.addEventListener('click', async () => {
-      const devices = picks.filter(x => x.cb.checked).map(x => ({ ip: x.f.ip, name: x.inp.value.trim() }));
-      if (!devices.length) return;
-      const tag = askTag(tsel.value); if (tag === false) return;
-      const r = await regAction('registry/add-found', { devices, tag });
-      await loadStats(true);
-      const bad = (r.results || []).filter(x => !x.ok);
-      renderFindPanel(r.ok ? { text: 'Added ' + r.added + ' phone' + (r.added === 1 ? '' : 's') + '.' + (bad.length ? ' Not added: ' + bad.map(x => x.ip + ' (' + x.error + ')').join(', ') : ''), bad: bad.length > 0 } : { text: r.error || (bad[0] && bad[0].error) || 'not added', bad: true });
-    });
-    bar2.append(tsel, sp, add);
-    box.appendChild(bar2);
-  }
-  say(result);
+// ---------- add phones: scan, USB, by address ----------
+// [find-logic: plain functions, run by test/find.test.js too]
+// what a phone the scan found needs next. can: it may be ticked; on: ticked by default
+function findState(f) {
+  if (f.kind) return { key: 'other', color: '--muted', label: 'Not a phone', next: 'It says it is a ' + ({ tv: 'TV', watch: 'watch', automotive: 'car' }[f.kind] || 'other device') + '.', can: false, on: false };
+  if (f.state === 'device') return f.model || f.serial || f.androidId
+    ? { key: 'ready', color: '--good', label: 'Ready', next: '', can: true, on: true }
+    : { key: 'silent', color: '--warning', label: 'Did not say what it is', next: 'Wake the phone and scan again.', can: true, on: false };
+  if (f.state === 'unauthorized') return { key: 'allow', color: '--warning', label: 'Needs "Allow" on the phone', next: 'Unlock it, tick "Always allow", tap Allow, then scan again.', can: true, on: false };
+  if (f.state === 'offline') return { key: 'other', color: '--muted', label: 'Not a phone?', next: 'Something answers there, but not as a phone. If it is one, wake it and scan again.', can: false, on: false };
+  return { key: 'gone', color: '--serious', label: 'Not reachable', next: 'It answered at first, then stopped. Wake the phone (power button) and scan again.', can: false, on: false };
 }
-$('findBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  const open = !$('findmenu').classList.contains('open');
-  for (const id of ['colmenu', 'tagmenu', 'addmenu']) $(id).classList.remove('open');
-  $('findmenu').classList.toggle('open', open);
-  if (open) renderFindPanel();
-});
+// the scan's list, sorted by what there is to do. names: all devices in the dashboard
+function findGroups(found, names) {
+  const have = new Set(names), g = { fresh: [], moved: [], attention: [], added: [] };
+  for (const f of found || []) {
+    if (!f.knownAs || !have.has(f.knownAs)) g.fresh.push(f);
+    else if (f.pending) g.moved.push(f);
+    else if (f.state !== 'device') g.attention.push(f);
+    else g.added.push(f);
+  }
+  const order = ['ready', 'allow', 'silent', 'gone', 'other'], rank = (f) => order.indexOf(findState(f).key);
+  g.fresh = g.fresh.map((f, i) => [f, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  return g;
+}
+// what is wrong with the names of the ticked phones: Map of address -> text
+// rows: [{ ip, name }], devices: [{ name, ip }] in the dashboard. (The proxy checks again when adding)
+function findNameProblems(rows, devices) {
+  const out = new Map(), n = {}, have = new Map(devices.map(d => [d.name, d]));
+  for (const r of rows) n[r.name] = (n[r.name] || 0) + 1;
+  for (const r of rows) {
+    const d = have.get(r.name);
+    if (!r.name) out.set(r.ip, 'Needs a name');
+    else if (!/^[a-zA-Z0-9._@-]{1,64}$/.test(r.name)) out.set(r.ip, 'Only letters, digits and . _ - @, no spaces');
+    else if (n[r.name] > 1) out.set(r.ip, 'Same name as another phone in this list');
+    else if (d && d.ip && d.ip !== r.ip) out.set(r.ip, 'Another phone already has this name');
+  }
+  return out;
+}
+// [/find-logic]
+const slug = (s) => String(s || '').replace(/[^a-zA-Z0-9._@-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+// typed names and ticks survive closing the window
+const find = { rows: new Map(), tag: null, newTag: '', draw: null, setupTags: [] };
+function openFind(at) {
+  if (find.draw) return;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const btn = (text, fn, cls) => { const b = el('button', 'btn ' + (cls || 'small'), text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const dlg = el('dialog', 'keys-dlg find-dlg'); dlg.setAttribute('aria-labelledby', 'findTitle');
+  const head = el('div', 'find-head'), title = el('h3', '', 'Add phones'), x = el('button', 'dr-close', '×'); title.id = 'findTitle'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => dlg.close());
+  const top = el('div', 'find-top'), body = el('div', 'find-body'), foot = el('div', 'find-foot'), msgBox = el('div', 'find-msg'); msgBox.setAttribute('role', 'status');
+  const lists = el('div'), usbBox = el('div'), byIp = el('details', 'find-sec');
+  let scanning = false, prog = null, busy = false, msg = null, shown = [], scanError = null;
+  const reg = () => (state.stats && state.stats.registry) || {};
+  const on = () => !!(reg().adb && reg().adb.enabled);
+  const names = () => state.stats.workers.map(w => w.name);
+  const say = (text, bad, action) => { msg = text ? { text, bad, action } : null; drawMsg(); };
+  function drawMsg() {
+    msgBox.textContent = ''; if (!msg) return;
+    const d = el('div', 'dr-msg' + (msg.bad ? ' bad' : ''), msg.text); msgBox.appendChild(d);
+    if (msg.action) msgBox.appendChild(msg.action);
+  }
+
+  // --- the scan ---
+  function drawTop() {
+    const had = top.contains(document.activeElement); top.textContent = '';
+    if (!on()) return;
+    const b = btn(scanning ? 'Scanning…' : reg().lastScan ? 'Scan again' : 'Scan', scan); b.disabled = scanning; b.id = 'findScan'; top.appendChild(b);
+    if (scanning) {
+      const pr = document.createElement('progress'); pr.max = 1; pr.setAttribute('aria-label', 'Scan progress');
+      let t = 'Looking for phones, about half a minute…';
+      if (prog && prog.phase === 'reading') { pr.value = 1; t = 'Asking ' + plural(prog.total, 'phone') + ' who they are: ' + prog.done + ' done'; }
+      else if (prog && prog.total) {
+        pr.value = (prog.pass - 1 + prog.done / prog.total) / prog.passes;
+        t = (prog.pass > 1 ? 'Trying silent addresses again: ' : 'Looking: ') + prog.done + ' of ' + prog.total + ' addresses · ' + prog.open + ' found';
+      }
+      top.append(pr, el('span', 'dim', t));
+    } else if (reg().lastScan) {
+      const s = reg().lastScan;
+      top.appendChild(el('span', 'dim', 'Last scan ' + fmtAgo(s.t, Math.max(Date.now(), s.t)) + ' in ' + s.ranges.join(', ')));
+    }
+    if (had && !b.disabled) b.focus();
+  }
+  async function poll() {
+    while (scanning && dlg.open) {
+      if (!state.demo) try { prog = (await getJSON('api/registry')).scanning || prog; } catch (e) {}
+      if (scanning && dlg.open) drawTop();
+      await new Promise(r => setTimeout(r, 700));
+    }
+  }
+  async function scan() {
+    if (scanning) return;
+    scanning = true; prog = null; scanError = null; say(''); drawTop(); drawLists(); poll();
+    const r = await regAction('registry/scan', { keepAddresses: true });
+    scanning = false;
+    if (!r.ok) scanError = r.error || 'The scan failed.';
+    await loadStats(true);
+    if (!dlg.open) return;
+    drawTop(); drawLists(); drawFoot();
+    if (!dlg.contains(document.activeElement) || document.activeElement === x) top.querySelector('button').focus();
+  }
+
+  // --- the lists ---
+  const sec = (text, extra) => { const h = el('div', 'find-h'), t = el('h4', '', text); h.appendChild(t); if (extra) h.appendChild(extra); return h; };
+  const about = (f) => { const w = el('div', 'what', f.marketName || f.model || 'Unknown device'); w.appendChild(el('span', 'dim', [f.model && f.marketName ? f.model : null, f.ip].filter(Boolean).join(' · '))); return w; };
+  function drawLists() {
+    const y = body.scrollTop; lists.textContent = ''; shown = [];
+    if (!on()) { lists.appendChild(el('p', 'help', (reg().adb && reg().adb.reason) || 'ADB is off.')); return; }
+    if (scanError) lists.appendChild(el('div', 'dr-msg bad', scanError));
+    const s = reg().lastScan, g = findGroups(s && s.found, names());
+    if (g.moved.length) {
+      const up = async (ips) => {
+        const r = await regAction('registry/update-address', { ips });
+        const bad = (r.results || []).filter(v => !v.ok);
+        await loadStats(true); drawLists(); drawFoot();
+        if (r.updated) say('Updated ' + plural(r.updated, 'address', 'addresses') + '.' + (bad.length ? ' Not updated: ' + bad.map(v => v.name + ' (' + v.error + ')').join(', ') : ''), bad.length > 0);
+        else say(r.error || (bad[0] && bad[0].name + ': ' + bad[0].error) || 'Not updated.', true);
+      };
+      lists.appendChild(sec(plural(g.moved.length, 'phone') + (g.moved.length === 1 ? ' has' : ' have') + ' a new address', g.moved.length > 1 ? btn('Update all', () => up(g.moved.map(f => f.ip))) : null));
+      for (const f of g.moved) {
+        const row = el('div', 'find-line'), w = el('div', 'what', f.knownAs); w.appendChild(el('span', 'dim', (f.oldIp || 'no address') + ' → ' + f.ip));
+        const b = btn('Update address', () => up([f.ip])); b.setAttribute('aria-label', 'Update address of ' + f.knownAs);
+        row.append(w, b); lists.appendChild(row);
+      }
+    }
+    // new phones: what was typed or ticked before stays, as long as it is the same phone
+    const rows = g.fresh.map(f => {
+      const st = findState(f), id = f.serial || f.androidId || null, old = find.rows.get(f.ip);
+      const r = old && old.id === id ? old : { id, name: null, tick: null };
+      Object.assign(r, { f, st, ip: f.ip, err: null }); find.rows.set(f.ip, r);
+      if (r.name === null || !r.typed) r.name = f.suggestedName || slug(f.marketName || f.model) || 'phone-' + f.ip.split('.').pop();
+      r.on = st.can && (r.tick === null ? st.on : r.tick);
+      return r;
+    });
+    shown = rows;
+    const can = rows.filter(r => r.st.can);
+    if (rows.length) {
+      let all = null;
+      if (can.length > 1) {
+        all = el('label', 'find-all'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'findAll';
+        cb.addEventListener('change', () => { for (const r of can) { r.on = r.tick = cb.checked && (r.st.on || can.every(c => !c.st.on)); r.cb.checked = r.on; } check(); });
+        all.append(cb, document.createTextNode('All ready'));
+      }
+      lists.appendChild(sec(plural(rows.length, 'new phone'), all));
+      for (const r of rows) {
+        const row = el('div', 'find-new'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.on; cb.disabled = !r.st.can; cb.setAttribute('aria-label', 'Add ' + (r.f.model || 'phone') + ' at ' + r.ip);
+        cb.addEventListener('change', () => { r.on = r.tick = cb.checked; check(); });
+        const w = about(r.f); const s2 = el('div', 'st'); s2.appendChild(dot(r.st.color, r.st.label, 'status')); if (r.st.next) s2.appendChild(el('span', 'dim', r.st.next)); w.appendChild(s2);
+        const nm = el('div', 'nm'); r.cb = cb; r.inp = null; r.bad = el('div', 'bad'); r.bad.id = 'findBad-' + r.ip.replace(/\W/g, '-');
+        if (r.st.can) {
+          const inp = document.createElement('input'); inp.type = 'text'; inp.value = r.name; inp.spellcheck = false; inp.autocapitalize = 'off'; inp.maxLength = 64;
+          inp.setAttribute('aria-label', 'Name for ' + r.ip); inp.setAttribute('aria-describedby', r.bad.id);
+          inp.addEventListener('input', () => { r.name = inp.value.trim(); r.typed = true; r.err = null; check(); });
+          r.inp = inp; nm.append(inp, r.bad);
+        }
+        row.append(cb, w, nm); lists.appendChild(row);
+      }
+    } else if (s && !scanning && !scanError) {
+      const e = el('div', 'find-empty'); e.appendChild(el('strong', '', s.found.length ? 'No new phones found' : 'No phones found'));
+      const ul = el('ul');
+      for (const t of ['Wake the phones: press the power button so the screen is on, then scan again.', 'They need ADB over WiFi (port ' + reg().adb.port + ') and the same network as this proxy.', 'You can also plug a phone into the proxy machine by USB; it then shows up below.']) ul.appendChild(el('li', '', t));
+      const act = el('div', 'find-acts'); act.append(btn('Scan again', scan), btn('Add by address', showByIp)); e.append(ul, act); lists.appendChild(e);
+    } else if (scanning && !s) lists.appendChild(el('p', 'help', 'Phones show up here when the scan is done. Keep their screens on, then they answer faster.'));
+    if (g.attention.length) {
+      lists.appendChild(sec('Already added, needs a look'));
+      for (const f of g.attention) {
+        const st = findState(f), row = el('div', 'find-line'), w = el('div', 'what', f.knownAs), s2 = el('div', 'st');
+        w.appendChild(el('span', 'dim', f.ip)); s2.append(dot(st.color, st.label, 'status'), el('span', 'dim', st.next)); w.appendChild(s2); row.appendChild(w); lists.appendChild(row);
+      }
+    }
+    if (g.added.length) {
+      const d = el('details', 'find-sec'); d.id = 'findAdded'; d.open = !!find.showAdded; d.addEventListener('toggle', () => { find.showAdded = d.open; });
+      d.appendChild(el('summary', '', plural(g.added.length, 'phone') + ' already added'));
+      for (const f of g.added) { const row = el('div', 'find-line'), w = el('div', 'what', f.knownAs); w.appendChild(el('span', 'dim', [f.marketName || f.model, f.ip, f.moved ? 'address updated' : null].filter(Boolean).join(' · '))); row.appendChild(w); d.appendChild(row); }
+      lists.appendChild(d);
+    }
+    body.scrollTop = y; check();
+  }
+  const picked = () => shown.filter(r => r.on);
+  // names beside their fields, the "all" box and the counts on the buttons
+  function check() {
+    const p = picked(), bad = findNameProblems(p, state.stats.workers);
+    for (const r of shown) {
+      const t = bad.get(r.ip) || (r.on && r.err) || '';
+      r.bad.textContent = t; if (r.inp) { r.inp.setAttribute('aria-invalid', String(!!t)); r.inp.disabled = busy; }
+    }
+    const all = dlg.querySelector('#findAll'), ready = shown.filter(r => r.st.can && r.st.on), pool = ready.length ? ready : shown.filter(r => r.st.can), k = pool.filter(r => r.on).length;
+    if (all) { all.checked = k > 0 && k === pool.length; all.indeterminate = k > 0 && k < pool.length; }
+    for (const [id, text] of [['findSetup', 'Add and set up'], ['findAdd', 'Add only']]) { const b = dlg.querySelector('#' + id); if (b) { b.textContent = busy ? 'Adding…' : text + (p.length ? ' (' + p.length + ')' : ''); b.disabled = busy || !p.length; } }
+    return bad;
+  }
+
+  // --- tag and buttons ---
+  const tagNow = () => (find.tag === NEW_TAG ? find.newTag.replace(/[\u0000-\u001f<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) : find.tag) || null;
+  function drawFoot() {
+    if (foot.contains(document.activeElement) && foot.childNodes.length && !foot.hidden && document.activeElement.tagName !== 'BUTTON') { check(); return; }
+    foot.textContent = ''; foot.hidden = !on() || !(shown.length || (reg().usb || []).some(u => !u.registered)); if (foot.hidden) return;
+    const tags = Array.from(new Set(tagNames().concat(find.setupTags)));
+    if (find.tag === null) { const last = store.get('addTag', ''); find.tag = tags.includes(last) ? last : ''; }
+    if (find.tag && find.tag !== NEW_TAG && !tags.includes(find.tag)) find.tag = '';
+    const l = el('label', 'find-tag', 'Tag'), sel = document.createElement('select'); sel.id = 'findTag';
+    for (const [v, t] of [['', 'No tag'], ...tags.map(n => [n, n]), [NEW_TAG, 'New tag…']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+    sel.value = find.tag;
+    const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Name of the new tag'; inp.setAttribute('aria-label', 'Name of the new tag'); inp.maxLength = 40; inp.value = find.newTag; inp.hidden = find.tag !== NEW_TAG;
+    const note = el('div', 'find-note'); note.id = 'findTagNote';
+    const hint = () => {
+      const t = tagNow(), n = t ? withTag(t).length : 0;
+      note.textContent = !t ? 'One tag for all of them. "Add and set up" needs one: it sets up all phones with that tag.'
+        : (find.setupTags.includes(t) ? 'This tag has its own set-up settings. ' : '') + (n ? '"Add and set up" also checks the ' + plural(n, 'device') + ' that ' + (n === 1 ? 'has' : 'have') + ' it already. ' : '') + 'You see the plan first; nothing changes on the phones until you confirm.';
+    };
+    sel.addEventListener('change', () => { find.tag = sel.value; inp.hidden = find.tag !== NEW_TAG; hint(); if (!inp.hidden) inp.focus(); });
+    inp.addEventListener('input', () => { find.newTag = inp.value; hint(); });
+    l.append(sel); const row = el('div', 'find-actrow'), go = btn('', () => add(true), 'primary'), only = btn('', () => add(false), ''); go.id = 'findSetup'; only.id = 'findAdd';
+    row.append(l, inp, el('span', 'spacer'), only, go); foot.append(row, note); hint(); check();
+  }
+  const keepTag = (t) => { store.set('addTag', t || ''); if (t) { find.tag = t; find.newTag = ''; } };
+  const needTag = () => { say('Pick a tag first, or type a new one.', true); const i = foot.querySelector('input'); (i && !i.hidden ? i : foot.querySelector('select')).focus(); };
+  const setUp = (tag) => { dlg.close(); openBatch(tag); };
+  async function add(setup) {
+    const p = picked(), bad = check(), tag = tagNow();
+    if (!p.length || busy) return;
+    if (bad.size) { say(plural(bad.size, 'name') + ' to fix first.', true); const r = p.find(v => bad.has(v.ip)); r.inp.focus(); r.inp.select(); return; }
+    if (!tag && (setup || find.tag === NEW_TAG)) return needTag();
+    busy = true; say(''); check();
+    const r = await regAction('registry/add-found', { devices: p.map(v => ({ ip: v.ip, name: v.name })), tag });
+    busy = false;
+    const res = r.results || [], no = res.filter(v => !v.ok);
+    for (const v of res) if (v.ok) find.rows.delete(v.ip);
+    if (r.ok && !r.tagError) keepTag(tag);
+    await loadStats(true);
+    if (r.ok && setup && !no.length && !r.tagError) return setUp(tag);
+    if (document.activeElement && foot.contains(document.activeElement)) document.activeElement.blur();
+    drawLists(); drawFoot(); drawTop();
+    for (const v of no) { const row = shown.find(s => s.ip === v.ip); if (row) row.err = v.error; }
+    check();
+    if (!r.ok) return say(r.error || 'Not added: see beside the names.', true);
+    say('Added ' + plural(r.added, 'phone') + (tag && !r.tagError ? ' with tag "' + tag + '"' : '') + '.' + (no.length ? ' ' + no.length + ' not added: see beside the names.' : '') + (r.tagError ? ' The tag was not set: ' + r.tagError + '.' : ''), no.length > 0 || !!r.tagError,
+      tag && !r.tagError ? btn('Set up "' + tag + '"…', () => setUp(tag)) : null);
+  }
+
+  // --- USB ---
+  function drawUsb() {
+    usbBox.textContent = ''; const list = (reg().usb || []).filter(u => !u.registered); if (!on() || !list.length) return;
+    usbBox.appendChild(sec('On USB'));
+    usbBox.appendChild(el('p', 'help', 'Plugged into the proxy machine. "Switch to WiFi & add" turns on ADB over WiFi and adds the phone, with the tag chosen below. Unplug it afterwards.'));
+    for (const u of list) {
+      const row = el('div', 'find-line'), w = el('div', 'what', u.model || u.serial), s2 = el('div', 'st'), ok = u.state === 'device'; w.appendChild(el('span', 'dim', u.serial));
+      s2.appendChild(dot(ok ? '--good' : '--warning', ok ? 'Ready' : u.state === 'unauthorized' ? 'Needs "Allow" on the phone' : u.state, 'status')); w.appendChild(s2); row.appendChild(w);
+      if (ok) {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = u.suggestedName || slug(u.model) || 'phone'; inp.setAttribute('aria-label', 'Name for ' + (u.model || u.serial));
+        const b = btn('Switch to WiFi & add', async () => {
+          const tag = tagNow(); if (!tag && find.tag === NEW_TAG) return needTag();
+          b.disabled = true; b.textContent = 'Switching…'; say('');
+          const r = await regAction('registry/usb-enable', { serial: u.serial, name: inp.value.trim(), tag });
+          if (r.ok) keepTag(tag);
+          await loadStats(true); drawUsb(); drawLists(); drawFoot();
+          say(r.ok ? 'Added ' + r.name + ' at ' + r.ip + '. You can unplug it now.' : r.error, !r.ok, r.ok && tag ? btn('Set up "' + tag + '"…', () => setUp(tag)) : null);
+        });
+        const right = el('div', 'usb-act'); right.append(inp, b); row.appendChild(right);
+      }
+      usbBox.appendChild(row);
+    }
+  }
+
+  // --- by address ---
+  function showByIp() { byIp.open = true; const t = $('addText'); t.focus(); byIp.scrollIntoView({ block: 'nearest' }); }
+  byIp.appendChild(el('summary', '', 'Add by address')); const panel = el('div'); panel.id = 'addPanel'; byIp.appendChild(panel);
+
+  // fresh numbers from the page's own refresh: only what nobody is typing in
+  find.draw = (all) => {
+    if (all) { drawLists(); drawFoot(); }
+    if (!usbBox.contains(document.activeElement)) drawUsb();
+    if (foot.hidden && usbBox.childNodes.length) drawFoot();
+    if (!scanning) drawTop();
+  };
+  find.setUp = setUp;
+  head.append(title, el('span', 'spacer'), x); body.append(msgBox, lists, usbBox, byIp); dlg.append(head, top, body, foot);
+  dlg.addEventListener('close', () => { find.draw = null; dlg.remove(); $('findBtn').focus(); });
+  document.body.appendChild(dlg); dlg.showModal();
+  renderAddPanel(); drawTop(); drawLists(); drawUsb(); drawFoot();
+  if (at === 'address' || !on()) byIp.open = true;
+  (async () => {
+    let r = reg();
+    if (!state.demo) try { r = await getJSON('api/registry'); find.setupTags = r.setupTags || []; } catch (e) {}
+    if (!dlg.open) return;
+    drawFoot();
+    // a list from a while ago is no good for a new phone; a scan that runs already is joined
+    if (on() && !scanning && (r.scanning || !r.lastScan || Date.now() - r.lastScan.t > 10 * 60000)) scan();
+    const b = top.querySelector('button'); if (b && !b.disabled) b.focus();
+  })();
+}
+$('findBtn').addEventListener('click', () => openFind());
 
 // demo: setup check results (most in sync, some drifted, one not set up)
 function demoFarm(d, now) {
@@ -3117,7 +3350,7 @@ $('plotTags').addEventListener('click', () => {
 $('tagBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   const open = !$('tagmenu').classList.contains('open');
-  $('colmenu').classList.remove('open'); $('addmenu').classList.remove('open');
+  $('colmenu').classList.remove('open');
   $('tagmenu').classList.toggle('open', open);
   if (open) renderTagPanel();
 });
@@ -3129,12 +3362,10 @@ $('plotFiltered').addEventListener('click', () => {
 });
 $('toggleTotals').addEventListener('click', () => { state.showTotals = !state.showTotals; store.set('showTotals', state.showTotals); renderTable(); renderChart(); });
 $('clearPlot').addEventListener('click', () => { state.plotted = []; store.set('plotted', []); renderTable(); renderChart(); });
-$('colBtn').addEventListener('click', (e) => { e.stopPropagation(); $('tagmenu').classList.remove('open'); $('addmenu').classList.remove('open'); $('colmenu').classList.toggle('open'); });
+$('colBtn').addEventListener('click', (e) => { e.stopPropagation(); $('tagmenu').classList.remove('open'); $('colmenu').classList.toggle('open'); });
 document.addEventListener('click', (e) => {
   if (!$('colmenu').contains(e.target)) $('colmenu').classList.remove('open');
   if (!$('tagmenu').contains(e.target) && document.contains(e.target)) $('tagmenu').classList.remove('open');
-  if (!$('addmenu').contains(e.target) && document.contains(e.target)) $('addmenu').classList.remove('open');
-  if (!$('findmenu').contains(e.target) && document.contains(e.target)) $('findmenu').classList.remove('open');
 });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 120); });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.stats) { renderTable(); renderChart(); } });
@@ -3460,13 +3691,14 @@ const Demo = (() => {
         { ip: '192.168.1.140', state: 'device', make: 'Xiaomi', model: 'M2101K7BNY', marketName: 'Redmi Note 10S', knownAs: null, suggestedName: 'Redmi-Note-10S', moved: false },
         { ip: '192.168.1.141', state: 'device', make: 'samsung', model: 'SM-G991B', marketName: 'Galaxy S21 5G', knownAs: null, suggestedName: 'Galaxy-S21-5G', moved: false },
         { ip: '192.168.1.142', state: 'unauthorized', knownAs: null, suggestedName: 'phone-142', moved: false }
-      ];
+      ].filter(f => !devs.some(x => x.ip === f.ip));
       for (const x of devs.filter(x => x.adb === 'device' || x.adb === 'unauthorized').slice(0, 6)) found.push({ ip: x.ip, state: x.adb, make: x.make, model: x.model, marketName: x.model, knownAs: x.name, suggestedName: x.name, moved: false });
       found.sort((a, b) => Number(a.ip.split('.')[3]) - Number(b.ip.split('.')[3]));
       found.forEach(f => { const k = devs.find(x => x.ip === f.ip); if (k) f.knownAs = k.name; });
       demoReg.lastScan = { t: Date.now(), ranges: ['192.168.1.0/24'], scanned: 254, found };
       return Object.assign({ ok: true }, demoReg.lastScan);
     }
+    if (path === 'registry/update-address') return { ok: false, error: 'Demo page: nothing to update.' };
     if (path === 'registry/add-found') {
       const res = [];
       for (const e of body.devices) { const f = demoReg.lastScan.found.find(x => x.ip === e.ip); newPhone(e.name, e.ip, f.make, f.marketName, body.tag); f.knownAs = e.name; res.push({ ip: e.ip, name: e.name, ok: true }); }
