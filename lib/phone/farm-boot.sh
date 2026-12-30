@@ -121,9 +121,11 @@ trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT
 trap 'exit 0' INT TERM
 log "start ($MODE): profile $STAMP, miner $MINER_ENV"
 asroot() { if su -c "$1" >/dev/null 2>&1; then log "root: $1"; else log "root FAILED: $1"; fi; }
+# without Termux's wake lock the phone sleeps as soon as its screen is off, and the miner with it. In both
+# modes: "Apply profile" starts a new phone with "loop", long before its next boot. Harmless when held already
+if command -v termux-wake-lock >/dev/null 2>&1; then termux-wake-lock && log "wake lock taken" || log "wake lock FAILED"; fi
 if [ "$MODE" = run ]; then
 
-command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock && log "wake lock taken"
 # Termux's profile starts termux-services (sshd, crond) where they are set up
 [ -f "$PREFIX/etc/profile" ] && . "$PREFIX/etc/profile" >/dev/null 2>&1
 sleep 2

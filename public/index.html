@@ -382,6 +382,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
 .mv-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .mv-add input { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; height: 30px; padding: 0 10px; flex: 1 1 240px; min-width: 0; }
 .mv-add select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 8px; height: 30px; padding: 0 8px; max-width: 200px; }
+.mv-behind { font-size: 13px; line-height: 1.45; margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--warning); background: var(--wash); overflow-wrap: anywhere; }
 .mv-out { font-size: 12.5px; margin-top: 6px; min-height: 1em; color: var(--ink-2); }
 .mv-out.bad { color: var(--critical); }
 .mvb { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
@@ -522,6 +523,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
       <button class="btn" id="mvGo">Start</button>
     </div>
     <p class="mv-help" id="mvHelp"></p>
+    <div id="mvBehind"></div>
     <div class="mv-lib" id="mvLib"></div>
     <div class="ssh-runs" id="mvJobs"></div>
   </section>
@@ -1961,7 +1963,7 @@ function renderSetupStrip() {
   strip.hidden = total === 0;
   if (!total) return;
   const keysWaiting = ws.filter(w => w.farm && w.farm.deployKey).length;
-  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting + JSON.stringify(state.stats.setupBatch || null);
+  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting + '#' + !!(state.miner && (state.miner.behind || []).length) + JSON.stringify(state.stats.setupBatch || null);
   if (strip.dataset.sig === sig) return;
   strip.dataset.sig = sig; strip.textContent = '';
   const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Farm setup'; strip.appendChild(l);
@@ -1990,6 +1992,13 @@ function renderSetupStrip() {
   bb.disabled = !(state.stats.registry && state.stats.registry.adb && state.stats.registry.adb.enabled);
   bb.addEventListener('click', () => openBatch());
   strip.appendChild(bb);
+  if (state.miner && (state.miner.behind || []).length) {
+    const mb = document.createElement('button'); mb.className = 'chip'; mb.id = 'minerBehindBtn';
+    mb.appendChild(dot('--warning', 'miner library is behind the phones', 'mvb'));
+    mb.title = 'New phones would get an older miner than most phones run. Opens Miner versions';
+    mb.addEventListener('click', () => { showTab('tools'); $('mvCard').scrollIntoView({ block: 'start' }); });
+    strip.appendChild(mb);
+  }
   strip.appendChild(ap);
 }
 // ---------- set up all phones with a tag (lib/farm_batch.js does the work; this shows it) ----------
@@ -2650,7 +2659,7 @@ function renderDrawer() {
           state.drawerMsg = { text: 'Applying…' }; renderDrawer();
           const r = await regAction('farm/apply', { worker: w.name, dryRun: false });
           const failed = (r.steps || []).filter(s => s.ok === false);
-          state.drawerMsg = r.ok ? { text: 'Applied. Setup now: ' + (r.after ? r.after.status : '?') + '.' } : { text: r.error || ('Failed: ' + failed.map(s => s.what + ' (' + ((s.result && (s.result.err || s.result.out)) || 'error') + ')').join('; ')), bad: true };
+          state.drawerMsg = r.ok ? { text: 'Applied. Setup now: ' + (r.after ? r.after.status : '?') + '.' + (r.warnings && r.warnings.length ? ' Take a look: ' + r.warnings.join('; ') + '.' : '') } : { text: r.error || ('Failed: ' + failed.map(s => s.what + ' (' + ((s.result && (s.result.err || s.result.out)) || 'error') + ')').join('; ')), bad: true };
           await loadStats(true); renderDrawer();
         });
         fa.appendChild(ap);
@@ -2782,6 +2791,7 @@ async function minerPost(action, body) {
 async function loadMiner() {
   try { state.miner = state.demo ? Demo.minerInfo() : await getJSON('api/miner'); } catch (e) { return; }
   renderMiner();
+  if (state.stats) renderSetupStrip();
 }
 async function loadMinerJob(id) {
   try { state.mvFull[id] = state.demo ? Demo.minerJob(id) : await getJSON('api/miner/job?id=' + encodeURIComponent(id)); } catch (e) {}
@@ -2870,8 +2880,23 @@ function renderMiner() {
     : act.startsWith('install:') ? 'The proxy sends this binary to each phone, checks it runs there (wrong libraries or CPU type are caught before anything is replaced), keeps the old miner as .old and restarts the miner the way it was running. If the new one does not stay up for 12 s, the old one is put back automatically.'
     : act === 'rollback' ? 'Swaps the miner with the .old copy kept by the last install, and restarts it.'
     : 'Reads which miner each device has, where, and how it is started. Also runs by itself ' + fmtEvery(mi.checkEveryMin) + ', and after a miner has restarted.';
+  renderMinerBehind();
   renderMinerLib();
   renderMinerJobs();
+}
+// the newest file on the proxy is older than what most phones of a model run: new phones would get the old one
+function renderMinerBehind() {
+  const box = $('mvBehind'); box.textContent = '';
+  for (const b of state.miner.behind || []) {
+    const n = document.createElement('div'); n.className = 'mv-behind'; n.setAttribute('role', 'status');
+    n.appendChild(document.createTextNode(b.phones + ' of ' + b.of + ' ' + b.model + ' phones run ' + b.build + ', but ' + (b.newest ? 'the newest miner file on the proxy is ' + b.newest : 'the proxy has no miner file for them') + '. New phones get the proxy\'s file. To fix it, choose a phone with ' + b.build + (b.device ? ' (e.g. ' + b.device + ')' : '') + ' below and press "Copy from device". '));
+    if (b.device) {
+      const go = document.createElement('button'); go.className = 'linkbtn'; go.textContent = 'Choose ' + b.device;
+      go.addEventListener('click', () => { const s = $('mvCopyFrom'); if (s) { s.value = b.device; s.scrollIntoView({ block: 'center' }); s.focus(); } });
+      n.appendChild(go);
+    }
+    box.appendChild(n);
+  }
 }
 function renderMinerLib() {
   const mi = state.miner, box = $('mvLib');
@@ -2909,7 +2934,7 @@ function renderMinerLib() {
     state.mvOut = r.ok ? { text: (r.existing ? 'Already on the proxy as "' : 'Added "') + r.label + '".' } : { text: r.error, bad: true };
     box.dataset.sig = ''; dl.blur(); await loadMiner();
   });
-  const dsel = document.createElement('select'); dsel.setAttribute('aria-label', 'Device to copy the miner from');
+  const dsel = document.createElement('select'); dsel.id = 'mvCopyFrom'; dsel.setAttribute('aria-label', 'Device to copy the miner from');
   for (const w of (state.stats ? state.stats.workers : []).filter(w => w.minerBin && w.minerBin.sha).sort((a, b) => a.name.localeCompare(b.name))) {
     const o = document.createElement('option'); o.value = w.name; o.textContent = dname(w) + ' · ' + minerLabel(w); dsel.appendChild(o);
   }

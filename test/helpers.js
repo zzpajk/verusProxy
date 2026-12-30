@@ -32,7 +32,7 @@ class Phone {
             cron_wd: d.has('cronWatchdog') ? 1 : undefined, cron_kl: d.has('cronWatchdog') ? 0 : undefined, crond: on('cronWatchdog'), ula: 0,
             pol: 'policy=2|uid=2000|until=0' + (d.has('magiskGrant') ? ' policy=2|uid=10150|until=0' : ''), farm_done: 1 });
         if (script.includes('farm2_done=1')) return this.kv({ screen: 'ON_UNLOCKED', focus: d.has('foreground') ? 'com.termux/x' : '', led_hash: d.has('statusLed') ? led : undefined, led_run: on('statusLed'), led_target: 0,
-            'sig_com.termux': this.termux ? this.signer : '', 'sig_com.termux.boot': this.termux ? this.signer : '', lock_off: d.has('lockScreen'), farm2_done: 1 });
+            'sig_com.termux': this.termux ? this.signer : '', 'sig_com.termux.boot': this.termux ? this.signer : '', lock_off: d.has('lockScreen'), wakelock: this.wakeUnread ? undefined : on('wakeLock'), farm2_done: 1 });
         if (script.includes('farm3_done=1')) return this.kv({ miner_bin: on('minerProgram'), miner_conf: on('minerConf'), pkg_bad: this.unpacked ? '' : undefined, pkg_missing: this.unpacked ? (this.openssh ? '' : 'git ssh') : undefined,
             keys_done: 1, adb_fp: want.adbFps.join(' '), ssh_block: d.has('keys') ? want.sshHash : undefined, farm3_done: 1 });
         // Apply's steps over ADB
@@ -42,6 +42,7 @@ class Phone {
         if (/am start -n com\.termux/.test(script)) { d.add('foreground'); this.open(); }
         else if (/full-upgrade/.test(script)) { if (!this.unpacked) return { code: 1, out: '', err: 'no apt' }; this.openssh = true; this.startSshd(); if (!this.sshdMs) await sleep(10); }   // (the real step waits a second for sshd)
         else if (/openssh is not installed/.test(script)) { if (!this.openssh) return { code: 1, out: 'openssh is not installed in Termux (pkg install openssh)', err: '' }; this.startSshd(); }
+        else if (/service-wakelock/.test(script)) { if (!d.has('foreground')) return { code: 1, out: '', err: 'Termux was not opened' }; d.add('wakeLock'); }
         else if (/set-disabled/.test(script)) d.add('lockScreen');
         else if (/battery unplug/.test(script)) d.add('batterySpoof');
         else if (/deviceidle/.test(script)) d.add('batteryOptimisation');
