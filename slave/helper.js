@@ -254,6 +254,7 @@ class Helper {
     start() {
         log(`verusProxy slave helper ${this.stamp}: ${this.cfg.name}, proxy ${this.cfg.box}:${this.cfg.port}`);
         this.connect();
+        this.netCheck();
         if (this.ports && fs.existsSync(this.adb.keyFile())) this.phonesOn();     // was set up before: no need to wait for the proxy
         this.usbTimer = setInterval(() => this.usbCheck(), 10000);
         this.usbCheck();
@@ -306,12 +307,24 @@ class Helper {
             if (mine) {
                 log(`lost the proxy (${why})`);
                 this.box = null;
+                this.netCheck();
                 // miners notice at once and go to their next pool instead of waiting
                 for (let x of this.streams) x.destroy();
             } else if (why !== this.lastWhy) log(`can't connect to the proxy: ${why}`);
             this.lastWhy = mine ? null : why;
             setTimeout(() => this.connect(), 1000 + Math.random() * 1000);
         });
+    }
+    // the proxy is away: is it that machine, or the network of this one? Only in the second case WiFi helps the phones
+    async netCheck() {
+        if (this.netBusy) return;
+        this.netBusy = true;
+        while (!this.box) {
+            let gw = gateway();
+            this.net = (await Promise.all([[this.cfg.box, this.cfg.port], ...(gw ? [[gw, 80], [gw, 53], [gw, 443]] : [])].map(a => answers(...a)))).some(Boolean);
+            await wait(10000);
+        }
+        this.netBusy = false;
     }
     welcome(w) {
         let ports = { pool: Number(w.stratumPort) || 8000, web: Number(w.webPort) || 8080 };
@@ -467,7 +480,7 @@ class Helper {
     // the phone connected to one of its own ports
     fromPhone(serial, kind, s) {
         s.on('error', () => {});
-        if (kind === 'cable') return s.end(`box=${this.box ? 'up' : 'down'} time=${Math.floor(Date.now() / 1000)} slave=${this.cfg.name}\n`);
+        if (kind === 'cable') return s.end(`box=${this.box ? 'up' : this.net === false ? 'lost' : 'down'} time=${Math.floor(Date.now() / 1000)} slave=${this.cfg.name}\n`);
         if (kind === 'proxy') { s.resume(); return this.web.emit('connection', s); }
         if (kind === 'github') { join(s, net.connect({ host: 'github.com', port: 22, allowHalfOpen: true, noDelay: true })); return s.resume(); }
         if (!this.box) return s.destroy();
@@ -496,6 +509,26 @@ class Helper {
             try { fs.writeFileSync(f, '0'); setTimeout(() => { try { fs.writeFileSync(f, '1'); } catch (e) {} }, 1000); } catch (e) { log(`USB ${d.path}: ${e.message}`); }
         }
     }
+}
+
+// this machine's way out of its own network, from the kernel's route table
+function gateway() {
+    try {
+        for (let l of fs.readFileSync('/proc/net/route', 'utf8').split('\n')) {
+            let [, to, gw] = l.split('\t');
+            if (to === '00000000' && gw !== '00000000') return Buffer.from(gw, 'hex').reverse().join('.');
+        }
+    } catch (e) {}
+    return null;
+}
+// is there a machine at this address? One that refuses the connection is there too
+function answers(host, port) {
+    return new Promise(ok => {
+        let s = net.connect({ host, port }), timer = setTimeout(() => done(false), 3000);
+        let done = v => { clearTimeout(timer); s.destroy(); ok(v); };
+        s.on('connect', () => done(true));
+        s.on('error', e => done(e.code === 'ECONNREFUSED' || e.code === 'ECONNRESET'));
+    });
 }
 
 function osName() { try { return /^PRETTY_NAME="?([^"\n]+)/m.exec(fs.readFileSync('/etc/os-release', 'utf8'))[1]; } catch (e) { return os.type(); } }

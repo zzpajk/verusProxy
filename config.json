@@ -135,7 +135,9 @@
             "magiskAutobootVersion": "v2.0.0",
             "wallet": "",
             "testing": false,
-            "autoFix": true
+            "autoFix": true,
+            "cable": false,
+            "cableWifi": "auto"
         },
         "proxyUrl": "",
         "groups": {},
