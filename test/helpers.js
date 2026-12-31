@@ -72,7 +72,7 @@ class Phone {
 }
 
 // a real Farm and FarmBatch over simulated phones. profile: settings on top of the shipped defaults
-let nextPort = 20000 + (process.pid % 20000);
+let nextPort = 20000 + (process.pid * 97) % 12000;      // (test files run at the same time, with pids next to each other)
 function fleet(phones, profile, times, farmSettings) {
     let cfg = config(), dir = tmp(), port = nextPort++;
     Object.assign(cfg.farm.defaults, { magiskAutoboot: 'none', runner: false, wallet: 'R' + '1'.repeat(33), termuxSource: 'fdroid' }, profile);

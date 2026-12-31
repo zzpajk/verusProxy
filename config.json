@@ -91,6 +91,7 @@
         "checkEveryMin": 60,
         "setupParallel": 4,
         "setupPhoneMin": 45,
+        "fixParallel": 4,
         "defaults": {
             "termuxVersion": "",
             "termuxApk": "github",
@@ -133,7 +134,8 @@
             "magiskAutoboot": "auto",
             "magiskAutobootVersion": "v2.0.0",
             "wallet": "",
-            "testing": false
+            "testing": false,
+            "autoFix": true
         },
         "proxyUrl": "",
         "groups": {},
