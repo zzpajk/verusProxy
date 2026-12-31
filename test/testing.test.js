@@ -224,3 +224,52 @@ test('watchdog: a job cut off by a reboot is not taken for a running one', () =>
     await d.logged(/ccminer started/);
     assert.equal(d.has('miner.paused'), false);
 }));
+
+// ---- files that root makes in Termux's home ----
+// root is a stand-in here: "id" says 0, and chown and chcon only write down what they were asked
+function asRoot(fn) {
+    let d = tmp(), bin = path.join(d, 'bin'), home = path.join(d, 'home');
+    fs.mkdirSync(bin); fs.mkdirSync(home);
+    let stub = (n, body) => fs.writeFileSync(path.join(bin, n), '#!/bin/sh\n' + body + '\n', { mode: 0o755 });
+    stub('id', 'echo 0'); stub('chown', 'echo "chown $*" >> ' + d + '/log'); stub('chcon', 'echo "chcon $*" >> ' + d + '/log');
+    stub('ls', 'echo "u:object_r:app_data_file:s0:c154,c256 $2"');
+    let env = { PATH: bin + ':' + process.env.PATH, HOME: home }, me = fs.statSync(home);
+    return Promise.resolve(fn({ d, home, env, stub, owner: me.uid + ':' + me.gid, log: () => { try { return fs.readFileSync(d + '/log', 'utf8').trim().split('\n'); } catch (e) { return []; } } }))
+        .finally(() => fs.rmSync(d, { recursive: true, force: true }));
+}
+
+test('the LED loop hands the log it makes over to Termux', () => asRoot(async x => {
+    fs.writeFileSync(x.d + '/boot.sh', boot.generate(config().farm.defaults, 'abcd1234', {}).replaceAll('/data/data/com.termux/files', x.d));
+    let p = cp.spawn('sh', [x.d + '/boot.sh', 'led-run'], { env: x.env, stdio: 'ignore', detached: true }), log = x.home + '/.verusproxy/boot.log';
+    try {
+        await settled(() => x.log().length >= 4);
+        assert.deepEqual(x.log().slice(0, 2), ['chown ' + x.owner + ' ' + x.home + '/.verusproxy ' + log, 'chcon u:object_r:app_data_file:s0:c154,c256 ' + x.home + '/.verusproxy ' + log]);
+        assert.match(fs.readFileSync(log, 'utf8'), /led: off/);
+    } finally { try { process.kill(-p.pid); } catch (e) {} }
+}));
+
+test('a hold file and repaired files written by root get the owner and label of the home folder', () => asRoot(async x => {
+    let run = (cmd) => cp.spawnSync('sh', ['-c', cmd.replaceAll('/data/data/com.termux/files', x.d)], { env: x.env }), cmds = [];
+    await use(fleet(phones('s8-a')), async f => {
+        await up(f, true);
+        f.farm.ssh = null;                              // only ADB root is left
+        let shell = f.farm.registry.adb.shell;
+        f.farm.registry.adb.shell = (s, cmd, o) => { if (/hold_ok/.test(cmd)) cmds.push(cmd); return shell.call(f.farm.registry.adb, s, cmd, o); };
+        f.farm.holds.start(['s8-a'], { minutes: 5 }, 'x');
+        await settled(() => cmds.length);
+    });
+    fs.mkdirSync(x.home + '/.verusproxy');
+    let r = run(cmds[0]);
+    assert.match(r.stdout.toString(), /hold_ok/, r.stderr.toString());
+    assert.match(fs.readFileSync(x.home + '/.verusproxy/hold', 'utf8'), /^UNTIL=\d+$/m);
+    assert.deepEqual(x.log().map(l => l.split(' ')[0]), ['chown', 'chcon']);
+    // Apply's step for files of another user; a phone without labels is fine too
+    fs.writeFileSync(x.d + '/log', ''); x.stub('ls', 'echo "? $2"');
+    fs.mkdirSync(x.home + '/.ssh'); fs.writeFileSync(x.home + '/.ssh/id_ecdsa', '', { mode: 0o644 });
+    let { planFixes } = require('../lib/farm.js');
+    let step = planFixes({ root: true, termuxUid: 10154, items: [{ key: 'homeOwner', ok: false, have: 'owned by another user: .ssh/id_ecdsa' }] }, config().farm.defaults, 's', {}).steps.find(s => s.key === 'homeOwner');
+    r = run(step.cmd);
+    assert.match(r.stdout.toString(), /owned/, r.stderr.toString());
+    assert.deepEqual(x.log(), ['chown ' + x.owner + ' .ssh/id_ecdsa']);
+    assert.equal(fs.statSync(x.home + '/.ssh/id_ecdsa').mode & 0o777, 0o600);
+}));
