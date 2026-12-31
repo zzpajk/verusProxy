@@ -290,6 +290,18 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; box-si
 .test-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
 .test-row input[type="text"] { flex: 1 1 170px; }
 .test-dlg input[type="search"] { width: 100%; box-sizing: border-box; }
+.fix-mode { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; padding: 6px 2px; font-size: 13px; cursor: pointer; }
+.fix-mode .batch-note { grid-column: 2; }
+.fix-stop { border-left: 3px solid var(--warning); padding: 8px 12px; margin: 12px 0; background: var(--wash); border-radius: 0 8px 8px 0; font-size: 13px; }
+.fix-stop .btn { margin-top: 8px; }
+.fix-need { padding: 8px 2px; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.fix-need .test-row { justify-content: space-between; }
+.fix-need ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.fix-need li { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 2px 0; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.fix-need .linkbtn, .fix-log .linkbtn { text-align: left; padding: 0; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.fix-log > div { display: grid; grid-template-columns: 116px 120px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 4px 2px; border-bottom: 1px solid var(--grid); font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.fix-dlg h4 { margin: 18px 0 4px; font-size: 13px; }
+@media (max-width: 520px) { .fix-log > div { grid-template-columns: 1fr 1fr; } .fix-log > div > span { grid-column: 1 / -1; } .fix-need li { grid-template-columns: minmax(0, 1fr); padding: 4px 0; } }
 .dr-log { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
 .dr-log > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
 .dr-log time { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -889,7 +901,7 @@ const FARM = {
 const driftCount = (w) => ((w.farm && w.farm.items) || []).filter(i => i.ok === false).length;
 function fmtUntil(ts) {
   const o = { hour: '2-digit', minute: '2-digit' };
-  return new Date(ts).toLocaleString([], ts - Date.now() < 20 * 3600e3 ? o : Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, o));
+  return new Date(ts).toLocaleString([], Math.abs(ts - Date.now()) < 20 * 3600e3 ? o : Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, o));
 }
 // why and until when, in a few words
 function testingText(t) {
@@ -2004,7 +2016,7 @@ function renderSetupStrip() {
   strip.hidden = total === 0;
   if (!total) return;
   const keysWaiting = ws.filter(w => w.farm && w.farm.deployKey).length;
-  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting + '#' + !!(state.miner && (state.miner.behind || []).length) + JSON.stringify(state.stats.setupBatch || null);
+  const sig = JSON.stringify(c) + (state.fSetup || '') + (state.applyBusy || '') + '#' + keysWaiting + '#' + !!(state.miner && (state.miner.behind || []).length) + JSON.stringify([state.stats.setupBatch || null, state.stats.repairs || null]);
   if (strip.dataset.sig === sig) return;
   strip.dataset.sig = sig; strip.textContent = '';
   const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Farm setup'; strip.appendChild(l);
@@ -2030,6 +2042,14 @@ function renderSetupStrip() {
   const tb = document.createElement('button'); tb.className = 'btn small'; tb.id = 'testingBtn'; tb.textContent = 'Testing…';
   tb.title = 'Leave phones alone while you test or benchmark on them: no repairs, setup changes or miner updates';
   tb.addEventListener('click', () => openTesting()); strip.appendChild(tb);
+  const fx = state.stats.repairs;
+  if (fx) {
+    const fb = document.createElement('button'); fb.className = 'btn small'; fb.id = 'repairsBtn';
+    const text = 'Repairs ' + (fx.mode === 'off' ? 'off' : fx.paused ? 'paused' : fx.mode === 'watch' ? 'only written down' : 'on') + (fx.running ? ' · ' + fx.running + ' busy' : '') + (fx.needs ? ' · ' + fx.needs + ' need' + (fx.needs === 1 ? 's' : '') + ' you' : '') + '…';
+    if (fx.paused || fx.needs) fb.appendChild(dot('--warning', text)); else fb.textContent = text;
+    fb.title = 'Let the proxy repair drifted phones by itself, and see what only you can do';
+    fb.addEventListener('click', openRepairs); strip.appendChild(fb);
+  }
   const jb = state.stats.setupBatch, going = jb && (jb.state === 'planning' || jb.state === 'running');
   const bb = document.createElement('button'); bb.className = 'btn small'; bb.id = 'batchBtn';
   bb.textContent = going ? 'Setting up "' + jb.tag + '": ' + batchDone(jb) + ' of ' + jb.total + '…' : 'Set up a tag…';
@@ -2119,6 +2139,101 @@ function openTesting(pick) {
   dlg.addEventListener('close', () => { dlg.remove(); renderDrawer(); });
   drawNow(); drawList();
   document.body.appendChild(dlg); dlg.showModal();
+}
+
+// ---------- automatic repairs (lib/farm_fixer.js does the work; this shows it) ----------
+const FIX_MODES = [['off', 'Off', 'Drifted phones are only shown. You repair them with Apply.'],
+  ['watch', 'Only write down', 'Writes what it would repair into each phone\'s history and changes nothing. Do this for the first week.'],
+  ['on', 'Repair', 'Repairs drifted phones, a few at a time. What fails or comes back 3 times in a day is left to you, and it stops and asks when more than 1 in 5 phones drift on the same thing.']];
+function openRepairs() {
+  if (document.querySelector('.fix-dlg')) return;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const btn = (text, fn, cls) => { const b = el('button', cls || 'btn small', text); b.addEventListener('click', fn); return b; };
+  const n = (k, one, more) => k + ' ' + (k === 1 ? one : more || one + 's');
+  const dlg = el('dialog', 'keys-dlg fix-dlg'), title = el('h3', '', 'Automatic repairs'); title.id = 'fixTitle'; dlg.setAttribute('aria-labelledby', 'fixTitle');
+  const modes = el('div'), save = el('div', 'test-row'), body = el('div'), msg = el('div', 'dr-msg'); msg.setAttribute('role', 'status');
+  let info = null, pick = null, sig = '', timer = null, all = new Set();
+  const say = (text, bad) => { msg.textContent = text || ''; msg.classList.toggle('bad', !!bad); };
+  const post = async (action, b, done) => {
+    say('Working…');
+    const r = await regAction('farm/repairs/' + action, b);
+    if (r.ok) pick = null;
+    await load(); loadStats(true);
+    say(r.ok ? done || '' : 'Not done: ' + (r.error || 'failed'), !r.ok);
+  };
+  const phone = (name) => { const w = (state.stats ? state.stats.workers : []).find(x => x.name === name); return btn(w ? dname(w) : name, () => { dlg.close(); openDrawer(name); }, 'linkbtn'); };
+  for (const [v, head, note] of FIX_MODES) {
+    const l = el('label', 'fix-mode'), r = el('input'); r.type = 'radio'; r.name = 'fixMode'; r.value = v;
+    r.addEventListener('change', () => { pick = v; drawSave(); });
+    l.append(r, el('strong', '', head), el('span', 'batch-note', note)); modes.appendChild(l);
+  }
+  const drawSave = () => {
+    const cur = pick || info.mode;
+    modes.querySelectorAll('input').forEach(r => { r.checked = r.value === cur; });
+    save.textContent = '';
+    if (cur !== info.mode) save.append(btn({ off: 'Switch off', watch: 'Start writing down', on: 'Start repairing ' + n(info.phones, 'phone') }[cur], () => post('mode', { mode: cur }, 'Saved.'), 'btn small primary'));
+    else if (info.mode !== 'off') save.append(el('span', 'batch-note', 'Since ' + fmtUntil(info.since) + (info.by ? ', switched by ' + info.by : '') + '.'));
+    const o = info.leftOut, out = [[o.offline, 'not reachable or not checked'], [o.testing, 'in Testing'], [o.setting, 'switched off in the farm settings ("autoFix")'], [o.new, 'new']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]);
+    save.append(el('span', 'batch-note', 'Looks after ' + n(info.phones, 'phone') + (out.length ? '. Left out: ' + out.join(', ') : '') + '.'));
+  };
+  const LIST = 6;
+  const group = (head, action, id, rows) => {
+    const g = el('div', 'fix-need'), top = el('div', 'test-row'), ul = el('ul'), open = all.has(id);
+    top.append(el('strong', '', head)); if (action) top.append(action); g.append(top, ul);
+    const shown = rows.slice(0, open ? rows.length : LIST);
+    if (rows.length > 1 && rows.every(r => r[1] === rows[0][1])) {      // the same on all of them: say it once
+      const names = el('div', 'test-row'); names.append(...shown.map(r => phone(r[0]))); g.append(el('div', 'batch-note', rows[0][1]), names);
+    } else for (const [name, what] of shown) { const li = el('li'); li.append(phone(name), el('span', '', what)); ul.appendChild(li); }
+    if (rows.length > LIST) g.append(btn(open ? 'Show fewer' : 'Show all ' + rows.length, () => { if (open) all.delete(id); else all.add(id); draw(); }, 'linkbtn'));
+    return g;
+  };
+  const act = (g) => {
+    const names = g.phones.map(p => p.name), many = n(names.length, 'phone');
+    if (g.kind === 'stopped') return btn(names.length === 1 ? 'Try again' : 'Try again on ' + many, () => post('request', { workers: names, key: g.key }, 'It is being tried now.'));
+    if (g.kind === 'ask') return btn('Do it on ' + many + '…', () => { if (confirm(g.label + ' on ' + many + ':\n\n' + Array.from(new Set(g.phones.map(p => p.what))).slice(0, 4).join('\n'))) post('request', { workers: names, key: g.key }, 'It is being done now.'); });
+    if (g.kind === 'key') return btn('Deploy keys…', () => { dlg.close(); showDeployKeys(); });
+    return null;
+  };
+  const draw = () => {
+    const y = dlg.scrollTop;
+    body.textContent = '';
+    const stop = (text, b) => { const d = el('div', 'fix-stop'); d.append(el('div', '', text)); if (b) d.append(b); body.append(d); };
+    if (info.paused) stop('Paused ' + fmtAgo(info.paused.ts, Date.now()) + ': ' + info.paused.why + '.', btn('I have looked, go on', () => post('resume', {}, 'Going on.')));
+    else if (info.wouldPause) stop('It would pause and ask you now: ' + info.wouldPause + '.');
+    const needs = info.needs.length;
+    if (needs) body.append(el('h4', '', 'Needs you'));
+    for (const g of info.needs) body.append(group(g.label + (g.phones.length > 1 ? ' (' + g.phones.length + ')' : ''), act(g), g.kind + g.key, g.phones.map(p => [p.name, p.what])));
+    if (info.running.length || info.queued.length) {
+      body.append(el('h4', '', 'Working on it now'));
+      body.append(...info.running.map(r => { const g = el('div', 'fix-need'), ul = el('ul'), li = el('li'); li.append(phone(r.name), el('span', '', r.step + ' (since ' + fmtDur((Date.now() - r.since) / 1000) + ')')); ul.append(li); g.append(ul); return g; }));
+      if (info.queued.length) body.append(el('div', 'batch-note', 'Waiting for their turn: ' + info.queued.length));
+    }
+    if (info.waiting.length) {
+      body.append(el('h4', '', { off: 'It could repair', watch: 'It would repair', on: 'Will be repaired' }[info.mode] + (info.mode === 'on' && info.paused ? ' once it goes on' : '')));
+      for (const g of info.waiting) { const d = el('div', 'fix-need'), names = g.phones.map(x => { const w = state.stats.workers.find(y => y.name === x); return w ? dname(w) : x; }); d.append(el('strong', '', g.label + ' (' + g.phones.length + ')'), el('div', 'batch-note', names.slice(0, 12).join(', ') + (names.length > 12 ? ' and ' + (names.length - 12) + ' more' : ''))); body.append(d); }
+    }
+    if (!needs && !info.waiting.length && !info.running.length) body.append(el('div', 'batch-note', 'Nothing has drifted that it could repair, and nothing needs you.'));
+    const asked = info.answers.slice(0, 5), log = info.recent;
+    if (asked.length || log.length) {
+      const l = el('div', 'fix-log'); body.append(el('h4', '', 'Lately'), l);
+      const line = (t, name, text) => { const d = el('div'), tm = el('time', '', new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })); d.append(tm, phone(name), el('span', '', text)); l.append(d); };
+      const rows = asked.map(a => [a.t, a.name, a.ok ? 'Asked by you: done' : 'Asked by you: failed (' + a.err + ')']).concat(log.map(e => [e.t, e.n, historyText(e)])).sort((a, b) => b[0] - a[0]);
+      for (const r of rows.slice(0, all.has('log') ? 60 : 8)) line(...r);
+      if (rows.length > 8 && !all.has('log')) body.append(btn('Show more', () => { all.add('log'); draw(); }, 'linkbtn'));
+    }
+    dlg.scrollTop = y;
+  };
+  const load = async () => {
+    clearTimeout(timer);
+    let r = null;
+    try { r = state.demo ? Demo.repairs() : await getJSON('api/farm/repairs'); } catch (e) { say('Proxy unreachable', true); }
+    if (r) { info = r; const s = JSON.stringify(r); if (s !== sig) { sig = s; draw(); } drawSave(); }
+    clearTimeout(timer);
+    if (dlg.open) timer = setTimeout(load, info && (info.running.length || info.queued.length) ? 2000 : 10000);
+  };
+  dlg.append(title, el('div', 'batch-note', 'The proxy can repair drifted phones by itself. It never restarts a phone, never reinstalls Termux, and asks before it changes how a phone starts.'), modes, save, msg, body, btn('Close', () => dlg.close()));
+  dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); });
+  document.body.appendChild(dlg); dlg.showModal(); load();
 }
 
 // ---------- set up all phones with a tag (lib/farm_batch.js does the work; this shows it) ----------
@@ -2580,11 +2695,13 @@ function historyText(e) {
   if (e.e === 'ok') return 'Right again: ' + some(e.items.map(i => i.label + (i.since ? ' (after ' + fmtDur((e.t - i.since) / 1000) + ')' : ''))) + (e.left ? '' : '. Nothing left to fix');
   if (e.e === 'apply') {
     const bad = e.steps.filter(s => !s.ok);
-    return 'Profile applied' + (e.by ? ' by ' + e.by : '') + ', ' + e.steps.length + ' step' + (e.steps.length === 1 ? '' : 's') + (bad.length ? '; failed: ' + some(bad.map(s => s.what + ' (' + (s.err || '?') + ')')) : ', all fine: ' + some(Array.from(new Set(e.steps.map(s => s.what)))));
+    return (e.auto ? 'Repaired by itself' : 'Profile applied') + (e.by && !e.auto ? ' by ' + e.by : '') + ', ' + e.steps.length + ' step' + (e.steps.length === 1 ? '' : 's') + (bad.length ? '; failed: ' + some(bad.map(s => s.what + ' (' + (s.err || '?') + ')')) : ', all fine: ' + some(Array.from(new Set(e.steps.map(s => s.what)))));
   }
   if (e.e === 'testing') return e.kind === 'job' ? 'Benchmark job seen: left alone' : 'Testing started: ' + testingText(e);
   if (e.e === 'tested') return 'Testing ended' + (e.since ? ' after ' + fmtDur((e.t - e.since) / 1000) : '') + (e.by ? ' by ' + e.by : '');
   if (e.e === 'renamed') return 'Renamed from ' + e.from;
+  if (e.e === 'would') return 'Would have repaired: ' + some(e.items.map(i => i.label + (i.have ? ' (' + i.have + ')' : '')));
+  if (e.e === 'gaveup') return 'Left to you after ' + e.tries + ' tries: ' + some(e.items.map(i => i.label)) + ' (' + e.err + ')';
   return e.e;
 }
 function openDrawer(name) {
@@ -3736,6 +3853,20 @@ const Demo = (() => {
     if (t) ev.push(Object.assign({}, t, { t: t.since, e: 'testing' }));
     return { ok: true, name, open: Object.fromEntries(bad.map(i => [i.key, now - 6.5e6])), events: ev.sort((a, b) => b.t - a.t) };
   }
+  // automatic repairs in the demo: only written down, with a few things for a person
+  const demoFix = { mode: 'watch', since: Date.now() - 2 * 86400e3, asked: [] };
+  function repairs() {
+    const now = Date.now(), up = devs.filter(d => d.adb === 'device'), bad = up.filter(d => demoFarm(d, now).status === 'drifted' && !demoTesting(d, now)), a = bad[0] || up[0], cpu = bad.slice(1, 4);
+    const needs = [
+      { kind: 'stopped', key: 'cronWatchdog', label: 'Watchdog backup in crontab', phones: [{ name: a.name, what: 'tried 3 times: crond does not start' }] },
+      { kind: 'ask', key: 'autoboot', label: 'magisk-autoboot', phones: up.slice(4, 6).map(d => ({ name: d.name, what: 'Install magisk-autoboot v2.0.0 simple build. It takes effect at the next reboot; nothing reboots now.' })) },
+      { kind: 'key', key: 'runner', label: 'Deploy key not on GitHub yet', phones: bad.map(d => ({ name: d.name, what: 'waiting for its deploy key on GitHub' })) }
+    ].filter(g => !demoFix.asked.some(x => x.key === g.key));
+    const item = [{ key: 'cpuset', label: 'Foreground cpuset', have: '0-2,4-7' }];
+    return { ok: true, mode: demoFix.mode, since: demoFix.since, by: 'demo', paused: null, wouldPause: null, parallel: 4, phones: up.length - 1, leftOut: { offline: devs.length - up.length, testing: 1, setting: 0, new: 0 }, running: [], queued: [], answers: demoFix.asked,
+      needs, waiting: cpu.length ? [{ key: 'cpuset', label: 'Foreground cpuset', phones: cpu.map(d => d.name) }] : [],
+      recent: cpu.map((d, i) => ({ t: now - 4e6 * (i + 1), n: d.name, e: 'would', items: item })).concat({ t: now - 2e7, n: a.name, e: 'gaveup', tries: 3, err: 'crond does not start', items: [{ key: 'cronWatchdog', label: 'Watchdog backup in crontab' }] }) };
+  }
   // the light reading: the hotter phones are slowed by heat, some have no battery, one hangs on a bad cable
   const WEAK = devs.filter(d => d.adb === 'device' && d.status === 'online').sort((a, b) => a.temp - b.temp)[0];
   function demoLive(d, now) {
@@ -3790,6 +3921,7 @@ const Demo = (() => {
       },
       tags: demoTags.map(n => ({ name: n, members: devs.filter(d => (d.tags || []).includes(n)).length, testing: demoTest.tags[n] || null })),
       registry: demoReg,
+      repairs: (r => ({ mode: r.mode, paused: false, running: 0, needs: new Set(r.needs.flatMap(g => g.phones.map(p => p.name))).size }))(repairs()),
       workers
     };
   }
@@ -3915,6 +4047,8 @@ const Demo = (() => {
     if (path === 'farm/testing/start') { const until = Date.now() + body.minutes * 60e3; for (const n of body.workers) demoTest.phones[n] = { since: Date.now(), until, by: 'demo', reason: body.reason }; return { ok: true, phones: body.workers.length, until }; }
     if (path === 'farm/testing/end') { for (const n of body.workers) delete demoTest.phones[n]; return { ok: true, phones: body.workers.length, still: body.workers.filter(n => demoTesting(devs.find(x => x.name === n), Date.now())) }; }
     if (path === 'farm/testing/tag') { if (body.on) demoTest.tags[body.tag] = { since: Date.now(), by: 'demo', reason: body.reason }; else delete demoTest.tags[body.tag]; return { ok: true, tag: body.tag }; }
+    if (path === 'farm/repairs/mode') { demoFix.mode = body.mode; demoFix.since = Date.now(); return { ok: true }; }
+    if (path === 'farm/repairs/request') { demoFix.asked.unshift(...body.workers.map(name => ({ t: Date.now(), name, key: body.key, ok: true }))); return { ok: true, phones: body.workers.length }; }
     if (path === 'registry/reboot') return d && d.adb === 'device' ? { ok: true } : { ok: false, error: 'ADB not connected' };
     if (path === 'devices/label') { if (d) d.label = String(body.label || '').trim().slice(0, 40) || null; return { ok: true, label: d ? d.label : null }; }
     if (path === 'devices/notes') { if (d) d.notes = String(body.notes || '').slice(0, 500); return { ok: true }; }
@@ -3945,7 +4079,7 @@ const Demo = (() => {
     }
     return { ok: false, error: 'unknown action' };
   }
-  return { stats, history, pools, poolAction, tagAction, sshInfo, sshStart, sshGet, addDevices, forget, regAction, farmHistory, minerInfo, minerJob, minerAction };
+  return { stats, history, pools, poolAction, tagAction, sshInfo, sshStart, sshGet, addDevices, forget, regAction, farmHistory, repairs, minerInfo, minerJob, minerAction };
 })();
 
 // ---------- boot ----------
