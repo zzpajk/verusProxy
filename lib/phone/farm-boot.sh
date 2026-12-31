@@ -4,6 +4,14 @@ TH=/data/data/com.termux/files/home
 VP="$TH/.verusproxy"; LOG="$VP/boot.log"; LOCK="$VP/boot.lock"
 mkdir -p "$VP"
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+# What root (the LED loop) makes in Termux's home belongs to root, with a SELinux label that keeps Termux out
+# where SELinux is enforcing: the watchdog could not write it any more. This gives it the home folder's owner and label
+hand_over() (
+  [ "$(id -u)" = 0 ] || exit 0
+  PATH=/system/bin:$PATH
+  chown "$(stat -c %u:%g "$TH")" "$@"
+  l=$(ls -dZ "$TH" | tr ' ' '\n' | grep -m 1 '^u:object_r:') && chcon "$l" "$@"
+) 2>/dev/null
 # Testing: the proxy leaves this file while the phone is used for benchmarks or experiments. The miner, the CPU
 # cores and the app in front are then left alone. "UNTIL=<seconds since 1970>" ends it here too, should the proxy
 # be away; without UNTIL, or 0, it lasts until the proxy removes the file. (A clock still wrong after a boot
@@ -61,6 +69,8 @@ led_main() {
   echo $$ > "$L/pid"; chmod 755 "$L"; chmod 644 "$L/pid"
   trap '[ "$(cat "$L/pid" 2>/dev/null)" = "$$" ] && rm -rf "$L"' EXIT
   trap 'exit 0' INT TERM
+  # "Apply profile" can start this before the watchdog ever ran: then the folder and the log are made here
+  : >> "$LOG"; hand_over "$VP" "$LOG"
   last=""; n=0
   while :; do
     LED=0; TARGET_KHS=0; OK_PCT=90; SLOW_PCT=70; COLOR_OK=0000FF; COLOR_BAD=FF3000; COLOR_FIND=FF00FF; FINDME_UNTIL=0; FIND_TORCH=0; FIND_VIBRATE=0; FIND_SOUND=0
@@ -91,7 +101,7 @@ led_main() {
       find) if [ "$COLOR_FIND" = CYCLE ]; then set -- FF0000 00FF00 0000FF FFFFFF FF00FF 00FFFF; shift $((n % 6)); led "$1" 300 300; else led "$COLOR_FIND" 300 300; fi ;;
       off) [ "$last" != off ] && led 000000 0 0 ;;
     esac
-    [ "$state" != "$last" ] && log "led: $state${khs:+ ($khs of $TARGET_KHS kH/s)}"
+    if [ "$state" != "$last" ]; then log "led: $state${khs:+ ($khs of $TARGET_KHS kH/s)}"; [ -O "$LOG" ] && hand_over "$LOG"; fi
     echo "$state ${khs:-0} $now" > "$VP/led.state"
     last=$state
     if [ $state = find ]; then
@@ -116,7 +126,8 @@ if [ "$MODE" != run ] && [ "$MODE" != loop-run ]; then
   exit 0
 fi
 
-[ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 262144 ] && mv -f "$LOG" "$LOG.1"
+# (a log that root made, by an older version of this script, is put aside too)
+if [ -f "$LOG" ]; then { [ ! -w "$LOG" ] || [ "$(wc -c < "$LOG")" -gt 262144 ]; } && mv -f "$LOG" "$LOG.1"; fi
 
 # one instance only (a stale lock from a crash or reboot is taken over)
 if ! mkdir "$LOCK" 2>/dev/null; then

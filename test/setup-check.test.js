@@ -142,7 +142,7 @@ test('the check reads verus.conf, the hold file, the script version and a runnin
     fs.writeFileSync(vp + '/hold', 'UNTIL=1790000000\n'); fs.writeFileSync(vp + '/miner.paused', '');
     fs.writeFileSync(home + '/.termux/boot/verusproxy-setup', boot.generate(config().farm.defaults, 'abcd1234', {}));
     kv = read();
-    assert.equal(kv.hold, '1790000000'); assert.equal(kv.miner_paused, '1'); assert.equal(kv.job_run, '1'); assert.equal(kv.boot_v, '12');
+    assert.equal(kv.hold, '1790000000'); assert.equal(kv.miner_paused, '1'); assert.equal(kv.job_run, '1'); assert.equal(kv.boot_v, '13');
     assert.deepEqual(JSON.parse(kv.miner_cfg), JSON.parse(text), 'also with backslashes in it');
     assert.equal(Number(kv.miner_cfg_len), text.length);
     stub('ps', 'echo "grep [v]erus-runs"');
