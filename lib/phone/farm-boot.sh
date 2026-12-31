@@ -66,7 +66,9 @@ beep() { # loud, through Termux:API as Termux's user: a ringtone and "here I am"
 led_main() {
   L="$VP/led.lock"
   if ! mkdir "$L" 2>/dev/null; then old=$(cat "$L/pid" 2>/dev/null); [ -n "$old" ] && kill -0 "$old" 2>/dev/null && exit 0; rm -rf "$L"; mkdir "$L" || exit 1; fi
-  echo $$ > "$L/pid"; chmod 755 "$L"; chmod 644 "$L/pid"
+  echo $$ > "$L/pid"; echo "$BOOT_V" > "$L/v"; chmod 755 "$L"; chmod 644 "$L/pid" "$L/v"
+  # (started over ADB there is no Termux in the PATH, over SSH there may be nothing else)
+  PATH=$PATH:/system/bin:/data/data/com.termux/files/usr/bin
   trap '[ "$(cat "$L/pid" 2>/dev/null)" = "$$" ] && rm -rf "$L"' EXIT
   trap 'exit 0' INT TERM
   # "Apply profile" can start this before the watchdog ever ran: then the folder and the log are made here
@@ -108,9 +110,9 @@ led_main() {
       [ "$FIND_TORCH" = 1 ] && { torch 1; sleep 1; torch 0; }
       [ "$FIND_VIBRATE" = 1 ] && buzz
       [ "$FIND_SOUND" = 1 ] && [ $((n % 3)) = 0 ] && beep
-      n=$((n + 1)); sleep 4
+      n=$((n + 1)); sleep 4 & wait $!
     else
-      n=0; sleep 30
+      n=0; sleep 30 & wait $!      # (so that a stop signal works at once)
     fi
   done
 }
@@ -188,17 +190,33 @@ start_miner() {
   screen -dmS ccminer sh -c "exec $MINER_BIN $MINER_ARGS" && log "ccminer started in screen ccminer" || log "ccminer start FAILED"
 }
 
-# from keep-alive.sh: screen on and unlocked, Termux in front, so Android runs it on all cores at full speed
-FRONT='S=$(dumpsys nfc 2>/dev/null | sed -n "s/.*mScreenState=//p" | head -n 1)
+# from keep-alive.sh: screen on and unlocked, Termux in front, so Android runs it on all cores at full speed.
+# (Apply runs the same text, with DEEP=1. No single quotes in here)
+FRONT='state() { dumpsys nfc 2>/dev/null | sed -n "s/.*mScreenState=//p" | head -n 1; }
+focus() { dumpsys window 2>/dev/null | grep -m 1 mCurrentFocus; }
+# with the screen on, Android can still count the phone as asleep or locked: Termux then has no window at all,
+# although the NFC service says ON_UNLOCKED
+stuck() { dumpsys activity activities 2>/dev/null | grep -q -E "isSleeping=true|mKeyguardShowing=true"; }
+W=0; S=$(state)
+case "$S $(focus)" in OFF_*|ON_LOCKED*) ;; *com.termux/*) exit 0;; esac
 # WAKEUP (224) never turns the screen off, unlike POWER; dismiss-keyguard opens a swipe lock screen
-case "$S" in OFF_*) input keyevent 224; sleep 1; S=$(dumpsys nfc 2>/dev/null | sed -n "s/.*mScreenState=//p" | head -n 1); echo woke;; esac
-[ "$S" = ON_LOCKED ] && { wm dismiss-keyguard 2>/dev/null || input keyevent 82; sleep 1; echo unlocked; }
-F=$(dumpsys window 2>/dev/null | grep -m 1 mCurrentFocus)
-case "$F" in *com.termux/*) ;; *) am start -n com.termux/com.termux.HomeActivity >/dev/null 2>&1; echo "brought Termux to the front";; esac'
+case "$S" in OFF_*) W=1;; *) dumpsys power 2>/dev/null | grep -q mWakefulness=Awake || W=1;; esac
+[ "$W" = 1 ] && { input keyevent 224; sleep 1; echo woke; S=$(state); }
+if [ "$S" = ON_LOCKED ] || stuck; then
+  wm dismiss-keyguard 2>/dev/null || input keyevent 82; sleep 1; echo unlocked
+  [ "$DEEP" = 1 ] && stuck && { input keyevent 223; sleep 2; input keyevent 224; sleep 1; wm dismiss-keyguard 2>/dev/null; sleep 1; echo "screen off and on"; }
+fi
+case "$(focus)" in *com.termux/*) ;; *) am start -n com.termux/com.termux.HomeActivity >/dev/null 2>&1; echo "brought Termux to the front";; esac'
+deep=0; front=""
 keep_front() {
   [ "$KEEP_FRONT" = 1 ] || return 0
-  out=$(su -c "$FRONT" 2>/dev/null)
-  [ -n "$out" ] && log "keep in front: $(echo $out)"
+  # (the screen off and on only once an hour, should it not help)
+  t=$(date +%s); D=0; [ $((t - deep)) -ge 3600 ] && D=1
+  out=$(su -c "DEEP=$D
+$FRONT" 2>/dev/null)
+  case "$out" in *"off and on"*) deep=$t ;; esac
+  [ -n "$out" ] && [ "$out" != "$front" ] && log "keep in front: $(echo $out)"
+  front=$out
 }
 
 # the status LED loop runs as root; its own lock keeps it to one copy

@@ -312,6 +312,7 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 | `minerThreads` | threads in the miner settings; `0` = one per core |
 | `wallet` | wallet in the miner settings; empty = a phone keeps the one it has, and a fresh phone gets the one most phones use |
 | `testing` | `true`: in Testing for good, see below |
+| `autoFix` | `false`: automatic repairs leave the phone alone, see below (default `true`) |
 | `agent` | boot script starts `~/verus-agent.sh` when it is there (not checked) |
 | `retireBootScripts` | old boot scripts the managed one replaces; reported while they are in `~/.termux/boot`, moved to `~/.verusproxy/retired-boot`, never deleted |
 | (always) | ccminer runs exactly once |
@@ -320,7 +321,7 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 
 **Miner settings** (`~/ccminer/verus.conf`): the check compares what the file means with what Apply would write. The first pool has to be this proxy, the wallet the one from the settings, the worker name the phone's own, and the threads as in the profile. Order, pool names and extra settings do not matter, and a phone may keep any worker name that no other phone has. Apply corrects the file, keeps the old one beside it (`verus.conf.before-<date>`), and restarts the miner, because ccminer reads the file only when it starts.
 
-**The managed boot script** `~/.termux/boot/verusproxy-setup` is generated from the profile: one instance only (`~/.verusproxy/boot.lock`), wake lock (also when Apply starts it without a reboot), Termux services and sshd, then as root: ADB on, ADB over WiFi on `adbWifiPort` (restarts adbd), battery spoof, cpuset. With `minerEnv: "termux"` it keeps ccminer running in screen `ccminer` (never a second one, also not next to a UserLAnd miner), restarting it after 10 s / 30 s / 120 s when it keeps dying; it re-applies the cpuset when Android resets it and starts the agent. With `minerEnv: "userland"` it runs `~/kluster/update-UserLAnd.sh` once at boot, as `start-kluster.sh` did. Log: `~/.verusproxy/boot.log`. It replaces `start-kluster.sh` (ADB, battery spoof, UserLAnd start) and `start-sshd`; other boot scripts (e.g. `verus-runner.sh`) and the kluster cron jobs are left alone.
+**The managed boot script** `~/.termux/boot/verusproxy-setup` is generated from the profile: one instance only (`~/.verusproxy/boot.lock`), wake lock (also when Apply starts it without a reboot), Termux services and sshd, then as root: ADB on, ADB over WiFi on `adbWifiPort` (restarts adbd), battery spoof, cpuset. With `minerEnv: "termux"` it keeps ccminer running in screen `ccminer` (never a second one, also not next to a UserLAnd miner), restarting it after 10 s / 30 s / 120 s when it keeps dying; it re-applies the cpuset when Android resets it and starts the agent. Every 3 minutes it wakes and unlocks the screen and brings Termux to the front when it is not; when Android counts the phone as asleep or locked although its screen is on, it turns the screen off and on, at most once an hour. With `minerEnv: "userland"` it runs `~/kluster/update-UserLAnd.sh` once at boot, as `start-kluster.sh` did. Log: `~/.verusproxy/boot.log`. It replaces `start-kluster.sh` (ADB, battery spoof, UserLAnd start) and `start-sshd`; other boot scripts (e.g. `verus-runner.sh`) and the kluster cron jobs are left alone.
 
 **Apply profile** (device details, or `POST /api/farm/apply {"worker": "...", "dryRun": true|false}`) re-checks the phone and fixes only the drifted items: the boot script and file moves over SSH as the Termux user, root items over the ADB root shell (or Termux's `su` over SSH when ADB has no root), the ADB port last. Installing apps, a wrong miner environment, a miner running twice and miner builds are listed for you instead. `dryRun` (the default) only lists the commands; the dashboard shows them and asks before running. The boot script is not written while the miner runs somewhere else than `minerEnv` says. Command line, runs nothing: `node deploy/farm-check.js --plan [--set minerEnv=userland] <device>`.
 
@@ -340,7 +341,23 @@ API: `POST /api/farm/batch/plan {"tag": "..."}`, `GET /api/farm/batch`, `POST /a
 
 These phones are still checked, and shown as *Testing · 3 differences* instead of *Drifted*. *Apply*, *Set up a tag* and *Miner updates* leave them out, and so do commands to several phones; a command or a miner for one phone picked by itself still works (the page asks). On the phone the watchdog leaves the miner, the cpuset, the screen and the app in front alone, so after a reboot the miner stays off until Testing ends. ADB, sshd, the wake lock and the battery spoof are kept, and a benchmark job still gets the CPU to itself. The proxy tells the phone with the file `~/.verusproxy/hold` (`UNTIL=<seconds since 1970>`, `0` = until it is removed), over SSH or ADB root, and tries again while the phone does not answer; an end time also works while the proxy is away. This needs boot script version 12: a phone with an older one says so in its details. When Testing ends, the phone is checked at once and shows as drifted if it differs from its profile.
 
-**History:** `data/farm-log.jsonl` (10 MB, then `.1`) keeps what drifted when, when it was right again, what Apply did and when a phone was in Testing. A phone's details show it, with how long each item has been wrong.
+**Automatic repairs** (*Repairs…* in the *Farm setup* line) are off until you switch them on:
+- *Off:* drifted phones are only shown.
+- *Only write down:* what would be repaired goes into each phone's history. Nothing changes on the phones. Meant for the first week.
+- *Repair:* the proxy runs Apply's steps for the drifted items by itself, a few phones at a time.
+
+It repairs: files owned by the wrong user, ADB and SSH keys, sshd, the boot script, the crontab, battery optimisation and spoof, the lock screen, the app in front, the wake lock, the status LED, the cpuset, root grants, the benchmark runner, Termux packages, a missing or stopped miner, and `verus.conf`. It never restarts a phone, installs or reinstalls Termux, or changes the build of a running miner. It asks first for *magisk-autoboot* (changes how the phone starts) and the ADB port. Those, items it gave up on, runners waiting for their deploy key and everything Apply lists for you are under *Needs you*, with a button where one step does it.
+
+What holds it back:
+- An item has to be wrong for 5 minutes, and the phone up for 10: the phone's own watchdog comes first.
+- 4 phones at a time (`farm.fixParallel`), of which 2 with package upgrades or a new miner.
+- An item that fails or comes back 3 times within 24 hours is left to you, until you press *Try again* or it was right for a day.
+- When more than 1 in 5 phones (and more than 3) drift on the same item, or miners stop on two phones after a repair, everything pauses until you press *I have looked, go on*. A change of the farm settings or a new boot script version makes every phone drift, so it also asks then.
+- Left out: phones in Testing or with a benchmark job, phones with `"autoFix": false`, phones someone is setting up, and new phones. A phone counts as known when it was on the dashboard as the repairs were switched on, or after a person used Apply or *Set up a tag* on it: anything on the network can show up as a miner, and that must not be enough to get keys and settings.
+
+API: `GET /api/farm/repairs`, `POST /api/farm/repairs/mode {"mode": "off"|"watch"|"on"}`, `POST /api/farm/repairs/resume {}`, `POST /api/farm/repairs/request {"workers": [...], "key": "cpuset"}` (one step, now, also while repairs are off). State: `data/repairs.json`.
+
+**History:** `data/farm-log.jsonl` (10 MB, then `.1`) keeps what drifted when, when it was right again, what Apply and the automatic repairs did and when a phone was in Testing. A phone's details show it, with how long each item has been wrong.
 
 API: `POST /api/farm/testing/start {"workers": [...], "minutes": 60, "reason": "..."}`, `POST /api/farm/testing/end {"workers": [...]}`, `POST /api/farm/testing/tag {"tag": "...", "on": true|false, "reason": "..."}`, `GET /api/farm/history?worker=...`.
 
