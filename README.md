@@ -268,6 +268,43 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 - **History** is kept in `data/history/` (one small line per minute appended to a file per day; 24 h of minutes and 30 days of 15-minute points), not in `stats.json`. At 400 phones: ~28 MB in memory and ~33 MB on disk, one ~8 KB append a minute, instead of a 52 MB `stats.json` rewritten every 5 minutes. The first start moves the old history out of `stats.json` (a copy is kept as `stats.json.before-history`).
 - **ADB:** one `adb devices` per minute tells which phones are still connected; only the others get `adb connect`. The reading every minute takes about 0.15 s per phone, so 400 phones keep the 6 slots of `adb.parallel` busy for about 10 s of every minute. Device info takes longer, so at most 12 phones a minute are read again, also when all of them restart after a power cut. Raise `adb.parallel` (6) to 16-24 for hundreds of phones. `adb.servers` (1) spreads the phones over several adb servers on ports `adb.serverPort` (5037) and up; each phone always uses the same one.
 
+# Phones on USB (slave computers)
+
+For more phones than the WiFi can carry: the phones hang on USB boards, the boards on small Linux computers ("slaves"), and only the slaves are on the network. Off by default; `"usb": { "enabled": true }` in `config.local.json` switches it on.
+
+- **The helper** (`slave/helper.js`) runs on every slave. It looks after the USB ports and the phones' ADB connections, and connects to this machine on port `usb.port` (8001), encrypted, with a key of its own per slave. The slave opens nothing on the network.
+- **The hub** (`lib/usb_hub.js`) runs on this machine as a process of its own, started by the proxy. Every phone gets an address here that only this machine can reach, `127.77.x.y`. It belongs to the phone's serial number and stays the same on any port, board or slave, so the dashboard, the miner API and SSH work as with a phone on WiFi.
+- **On the phone** these ports lead through the cable, nothing has to be installed for it:
+
+| address on the phone | leads to |
+|---|---|
+| `127.0.0.1:8000` (`stratumPort`) | the stratum port of this proxy |
+| `127.0.0.1:8080` (`dashboard.port`) | the dashboard |
+| `127.0.0.1:3128` | a web proxy on the slave, for downloads. Only to the internet, ports 80 and 443, not to your LAN |
+| `127.0.0.1:10022` | GitHub's SSH port |
+| `127.0.0.1:8079` | one line about the cable: `box=up` or `box=down`, the time, the slave's name |
+
+When a slave, its network cable or the hub fails, the miners notice at once and go to the next pool in their `verus.conf`; everything reconnects by itself within seconds. The helper also sets the clock of phones that started without the internet, and resets a USB port where a phone stays unreachable (at most every 10 minutes).
+
+**Adding a slave.** It needs Debian 12, Ubuntu 24.04 or newer, on a PC or a Raspberry Pi. In the verusProxy folder on this machine:
+
+```bash
+node deploy/usb-slave.js add tiny-1      # prints one command: run it on the new slave
+node deploy/usb-slave.js list
+node deploy/usb-slave.js remove tiny-1   # cut off within seconds, its key is worthless from then on
+```
+
+The printed command holds the slave's key, so keep it to yourself; it is shown once. It installs Node, `adb` and the helper as the service `verus-slave` (`journalctl -u verus-slave -f` shows what it does). After an update of this proxy the slaves get the new helper by themselves; one that does not start is not used.
+
+**The phones have to accept the slaves' ADB key** (`data/usb/adbkey.pub`, the same for all slaves, separate from this machine's own key). Install it while the phone is still reachable over WiFi: without a screen nobody can answer the question on the phone.
+
+| setting (`usb`) | default | |
+|---|---|---|
+| `enabled` | `false` | needs a restart of the proxy, like `port` |
+| `port` | `8001` | where the slaves connect to; has to be reachable from them |
+
+`data/usb/` holds `slaves.json` (the keys), `addresses.json` (which phone has which address) and the ADB key. Include it in your backup and don't share it.
+
 # Farm setup profile
 
 **Lock screen**: no phone should have one, not even swipe, because Android turns the screen off again 10 seconds after a wake-up while it shows. The setup check reads `locksettings get-disabled`; Apply runs `locksettings set-disabled true`. A PIN, pattern or password has to be removed on the phone first: the step then fails and says so. Profile `lockScreenOff: false` leaves the lock screen alone (default: off on every phone).

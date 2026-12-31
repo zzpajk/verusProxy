@@ -74,6 +74,11 @@
         "scanRetries": 1
     },
 
+    "usb": {
+        "enabled": false,
+        "port": 8001
+    },
+
     "screen": {
         "maxPhones": 6,
         "maxSize": 1280,
