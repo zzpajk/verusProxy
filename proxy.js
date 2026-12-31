@@ -45,7 +45,7 @@ if (cluster.isMaster) {
     // phones on USB, through slave computers (a process of its own, when switched on)
     const usb = new Usb(config);
 
-    dashboard.start(config, stats, pools);
+    dashboard.start(config, stats, pools, usb);
     let shutdown = function() {
         stats.save(true);     // synchronous: the process exits right after
         pools.save();

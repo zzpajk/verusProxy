@@ -286,24 +286,27 @@ For more phones than the WiFi can carry: the phones hang on USB boards, the boar
 
 When a slave, its network cable or the hub fails, the miners notice at once and go to the next pool in their `verus.conf`; everything reconnects by itself within seconds. The helper also sets the clock of phones that started without the internet, and resets a USB port where a phone stays unreachable (at most every 10 minutes).
 
-**Adding a slave.** It needs Debian 12, Ubuntu 24.04 or newer, on a PC or a Raspberry Pi. In the verusProxy folder on this machine:
+**Adding a slave.** It needs Debian 12, Ubuntu 24.04 or newer, on a PC or a Raspberry Pi. **USB slaves** at the top of the dashboard lists them; "Add slave" there shows one command to run on the new computer. "Remove" cuts a slave off within seconds, and its key is worthless from then on. The same without the dashboard, in the verusProxy folder on this machine:
 
 ```bash
-node deploy/usb-slave.js add tiny-1      # prints one command: run it on the new slave
-node deploy/usb-slave.js list
-node deploy/usb-slave.js remove tiny-1   # cut off within seconds, its key is worthless from then on
+node deploy/usb-slave.js add tiny-1      # also: list, remove tiny-1
 ```
 
-The printed command holds the slave's key, so keep it to yourself; it is shown once. It installs Node, `adb` and the helper as the service `verus-slave` (`journalctl -u verus-slave -f` shows what it does). After an update of this proxy the slaves get the new helper by themselves; one that does not start is not used.
+The command holds the slave's key, so keep it to yourself; it is shown once. It installs Node, `adb` and the helper as the service `verus-slave` (`journalctl -u verus-slave -f` shows what it does). After an update of this proxy the slaves get the new helper by themselves; one that does not start is not used.
 
-**The phones have to accept the slaves' ADB key** (`data/usb/adbkey.pub`, the same for all slaves, separate from this machine's own key). Install it while the phone is still reachable over WiFi: without a screen nobody can answer the question on the phone.
+**The phones have to accept the slaves' ADB key** (`data/usb/adbkey.pub`, the same for all slaves, separate from this machine's own key). With `usb.enabled` it is one of the keys that the farm setup check wants on every phone, so Apply installs it. Do that while the phone is still on WiFi: without a screen nobody can answer the question on the phone.
+
+**On the dashboard** a phone on a slave is the same device as on WiFi. The column with its IP address shows the slave and the port instead. ADB, SSH, Apply and the Screen button go over the cable while it is plugged in, and over WiFi again when it is not. A new phone is added by itself about 20 seconds after it was plugged in, with the tag of its board if `usb.boards` gives it one; nothing on it is changed until you set it up. A phone that you remove from the list while it is plugged in waits under "Add phones". When a slave is lost, a red line says since when and how many phones were on it.
+
+**Numbering the ports.** Linux names a socket by its way through the board's hub chips ("board 1-4, socket 2.3"), which follows the wiring and not the numbers on the board. "Number ports" under USB slaves solves that once: plug phones into port 1, 2, 3 ... one after the other, then save. From then on the dashboard says "port 15 of 20", on all boards with the same wiring. A board that is wired differently can have its own numbering.
 
 | setting (`usb`) | default | |
 |---|---|---|
 | `enabled` | `false` | needs a restart of the proxy, like `port` |
 | `port` | `8001` | where the slaves connect to; has to be reachable from them |
+| `boards` | `{}` | a tag for the new phones on a board, e.g. `{ "tiny-1/1-4": { "tag": "Benchmark" } }`: slave and board as in the phone's details |
 
-`data/usb/` holds `slaves.json` (the keys), `addresses.json` (which phone has which address) and the ADB key. Include it in your backup and don't share it.
+`data/usb/` holds `slaves.json` (the keys), `addresses.json` (which phone has which address), `ports.json` (the port numbers) and the ADB key. Include it in your backup and don't share it.
 
 # Farm setup profile
 

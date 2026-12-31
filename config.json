@@ -76,7 +76,8 @@
 
     "usb": {
         "enabled": false,
-        "port": 8001
+        "port": 8001,
+        "boards": {}
     },
 
     "screen": {

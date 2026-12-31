@@ -509,7 +509,7 @@ if (require.main === module) {
     let helper = new Helper(cfg);
     for (let sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => helper.stop());
     execFile('adb', ['version'], (e, out) => {
-        helper.adbVersion = e ? 'not installed' : (/^Version (\S+)/m.exec(out) || [])[1] || '?';
+        helper.adbVersion = e ? 'not installed' : ((/version ([\d.]+)/.exec(out) || [])[1] || '?') + ' (' + ((/^Version (\S+)/m.exec(out) || [])[1] || '?') + ')';
         helper.start();
     });
 }

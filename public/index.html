@@ -352,6 +352,14 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
 .find-new .bad:empty { display: none; }
 .usb-act { display: flex; flex-wrap: wrap; gap: 6px; }
 .usb-act .btn { height: 32px; }
+.slave-cmd { display: block; margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--wash); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; }
+.slave-new { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--grid); }
+.slave-new[hidden] { display: none; }
+.slave-new label { font-size: 13px; font-weight: 600; }
+.port-next { font-size: 22px; font-weight: 650; margin: 12px 0 8px; }
+.port-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; font-size: 13px; }
+.port-list span { min-width: 30px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--wash); }
+.port-list .out { color: var(--ink-2); text-decoration: line-through; }
 .find-empty { margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: var(--wash); font-size: 13px; line-height: 1.5; }
 .find-empty ul { margin: 6px 0 10px; padding-left: 18px; color: var(--ink-2); }
 .find-acts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -412,6 +420,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
       <a id="logout" href="logout" hidden class="logout">Log out</a>
     </div>
     <span class="spacer"></span>
+    <button class="btn" id="slavesBtn" hidden title="The computers that the USB phones are plugged into">USB slaves</button>
     <button class="btn primary" id="findBtn" title="Find new phones on the network or on USB, or add devices by address">Add phones</button>
     <div class="seg" id="themeSeg" role="group" aria-label="Theme">
       <button data-v="auto" title="Follow the system setting">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
@@ -430,6 +439,7 @@ td .dupe { color: var(--serious); font-weight: 400; font-size: 12px; margin-left
     <div class="card kpi"><div class="label">CPU temperature</div><div class="value" id="kTemp">—</div><div class="sub" id="kTempSub">—</div></div>
   </section>
 
+  <div class="card setup-strip" id="slavesStrip" role="status" hidden></div>
   <div class="card setup-strip" id="setupStrip" hidden></div>
 
   <section class="card pools-card compact" id="poolsCard" hidden>
@@ -665,7 +675,7 @@ const COLS = [
   { key: 'minerver', label: 'Miner build', val: w => minerLabel(w) || null },
   { key: 'termux', label: 'Termux', val: w => w.termux || '' },
   { key: 'ping', label: 'Ping ms', num: true, val: w => w.ping },
-  { key: 'ip', label: 'IP', val: w => (w.ip || '').split('.').map(x => x.padStart(3, '0')).join('.') },
+  { key: 'ip', label: 'IP', val: w => w.usb ? 'usb ' + [w.usb.slave, w.usb.board, w.usb.no || w.usb.port].join('.').replace(/\d+/g, n => n.padStart(4, '0')) : (w.ip || '').split('.').map(x => x.padStart(3, '0')).join('.') },
   { key: 'address', label: 'Wallet', val: w => w.address || '' },
   { key: 'activity', label: 'Mining for and last share', num: true },
   { key: 'uptime', label: 'Mining for', num: true, val: w => w.minerUptime ?? (w.connectedSince ? (state.stats.time - w.connectedSince) / 1000 : null) },
@@ -736,6 +746,14 @@ function moveCol(key, toKey, after) {
 }
 function visibleCols() { return orderedCols().filter(c => c.fixed || !state.hiddenCols.includes(c.key)); }
 
+// where a USB phone is plugged in. A board whose ports were numbered: "port 15 of 20", else Linux's name for the socket
+const usbPlace = (u, all) => [(!u.only || !u.no || all) && u.board && 'board ' + u.board, u.no ? 'port ' + u.no + ' of ' + u.of : u.port && 'socket ' + u.port].filter(Boolean).join(', ');
+
+// why a plugged-in phone can't be used over the cable; null = it can
+const usbProblem = (u) => u.state === 'device' ? null : u.state === 'unauthorized' ? 'it does not accept the slaves\' key yet. Apply installs it while the phone is on WiFi' : u.error || (u.state === 'starting' ? 'it is being connected' : 'ADB says "' + u.state + '"');
+// plugged in, but its miner comes in over the network
+const usbByWifi = (w) => w.connections > 0 && w.ip !== w.usb.addr;
+
 // ---------- filtering ----------
 function filters() {
   return { q: $('q').value.trim().toLowerCase(), status: $('fStatus').value, tag: $('fTag').value, make: $('fMake').value, os: $('fOs').value, root: $('fRoot').value, temp: $('fTemp').value, power: $('fPower').value, setup: state.fSetup || '' };
@@ -761,7 +779,7 @@ function filtered() {
     if (f.root && (w.root || 'unknown') !== f.root) return false;
     if (f.setup && setupState(w) !== f.setup) return false;
     if (f.q) {
-      const hay = [w.name, w.label, ...tagsOf(w), w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
+      const hay = [w.name, w.label, ...tagsOf(w), w.make, w.model, w.marketName, w.soc, w.os, w.ip, w.lanIp, w.usb && 'usb ' + w.usb.slave + ' ' + usbPlace(w.usb), w.software, w.address, w.notes, w.androidId, w.inv && w.inv.serial].join(' ').toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -1299,7 +1317,14 @@ function drawCell(tr, c, w, now) {
     case 'minerShares': cell(tr, w.minerAccepted !== null && w.minerAccepted !== undefined ? fmtInt(w.minerAccepted) + ' / ' + fmtInt(w.minerRejected) : null, 'num'); break;
     case 'software': cell(tr, w.software); break;
     case 'ping': cell(tr, w.ping, 'num'); break;
-    case 'ip': cell(tr, w.ip); break;
+    case 'ip': {
+      if (!w.usb) { cell(tr, w.ip); break; }
+      // on a USB slave: where it is plugged in says more than its address, which only the proxy machine knows
+      const td = cell(tr, '', 'combo'), a = document.createElement('div'), b = document.createElement('div'); a.className = b.className = 'ln';
+      a.appendChild(w.usb.state === 'device' ? document.createTextNode('USB ' + w.usb.slave) : dot('--warning', 'USB ' + w.usb.slave, 'status')); b.textContent = usbPlace(w.usb) || w.usb.addr; td.append(a, b);
+      td.title = 'Plugged into ' + w.usb.slave + ' ' + fmtAgo(w.usb.since, now) + (usbProblem(w.usb) ? ': ' + usbProblem(w.usb) : '') + '\nAddress on the proxy machine: ' + w.usb.addr + (usbByWifi(w) ? '\nIts miner still uses WiFi: ' + w.ip : '');
+      break;
+    }
     case 'address': cell(tr, w.address); break;
     case 'uptime': cell(tr, w.status === 'offline' ? null : fmtDur(c.val(w)), 'num'); break;
     case 'lastShare': cell(tr, w.lastShare ? fmtAgo(w.lastShare, now) : null, 'num'); break;
@@ -2518,10 +2543,11 @@ async function loadStats(force) {
   const sig = ws.map(w => w.name + '=' + tagsOf(w).join(',')).join('|') + '#' + Array.from(known).join('|');
   if (sig !== state.tagSig) { state.tagSig = sig; renderChart(); }
   $('fRoot').hidden = !ws.some(w => w.root);
-  renderKpis(); renderSetupStrip(); renderTable();
+  renderKpis(); renderSlaves(); renderSetupStrip(); renderTable();
   syncMoreFilters();
   renderDrawer();
   if (find.draw) find.draw();
+  if (slavesDlg.draw) slavesDlg.draw();
   loadPools();
   loadSsh();
   loadMiner().then(minerPoll);
@@ -2752,7 +2778,8 @@ function renderDrawer() {
     ['Kernel', w.kernel, true],
     ['Battery', !(w.charger || w.heat || w.powerWarn) && batteryText(w)],
     ['Up for', w.deviceUptime ? fmtDur(w.deviceUptime) : null],
-    ['WiFi', [w.ip, inv.wlanMac].filter(Boolean).join(' · '), true],
+    ['USB', w.usb ? w.usb.slave + (usbPlace(w.usb, true) ? ', ' + usbPlace(w.usb, true) : '') + (w.usb.no ? ' (socket ' + w.usb.port + ')' : '') + ' · ' + fmtDur((now - w.usb.since) / 1000) + (usbProblem(w.usb) ? ' · ' + usbProblem(w.usb) : usbByWifi(w) ? ' · its miner still uses WiFi' : '') : null],
+    ['WiFi', [w.usb ? w.lanIp && w.lanIp + ' (last seen)' : w.ip, inv.wlanMac].filter(Boolean).join(' · '), true],
     ['Serial', inv.serial, true],
     ['Android ID', w.androidId, true]
   ]));
@@ -2919,7 +2946,7 @@ function renderDrawer() {
       renderDrawer(); if (r.ok) { state.mvOpen = new Set([r.id]); await loadMiner(); loadMinerJob(r.id); minerPoll(); }
     };
     mb('Check', 'Read which miner this device has and how it runs', () => go('check'));
-    mb('Build newest', 'Build ' + mi.branch + (mi.latest ? ' ' + mi.latest.commit.slice(0, 7) : '') + ' from source on this phone and install it', () => go('build', {}, 'Build the newest ' + mi.branch + ' on ' + w.name + ' and install it? This takes several minutes; the miner keeps running meanwhile and is restarted with the new build.'));
+    mb('Build newest', 'Build ' + mi.branch + (mi.latest && mi.latest.commit ? ' ' + mi.latest.commit.slice(0, 7) : '') + ' from source on this phone and install it', () => go('build', {}, 'Build the newest ' + mi.branch + ' on ' + w.name + ' and install it? This takes several minutes; the miner keeps running meanwhile and is restarted with the new build.'));
     if (b && b.old) mb('Roll back', 'Put the previous miner back', () => go('rollback', {}, 'Put the previous miner back on ' + w.name + ' and restart it?'));
     d.appendChild(ma);
   }
@@ -3420,7 +3447,7 @@ function openFind(at) {
   const tagNow = () => (find.tag === NEW_TAG ? find.newTag.replace(/[\u0000-\u001f<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) : find.tag) || null;
   function drawFoot() {
     if (foot.contains(document.activeElement) && foot.childNodes.length && !foot.hidden && document.activeElement.tagName !== 'BUTTON') { check(); return; }
-    foot.textContent = ''; foot.hidden = !on() || !(shown.length || (reg().usb || []).some(u => !u.registered)); if (foot.hidden) return;
+    foot.textContent = ''; foot.hidden = !on() || !(shown.length || (reg().usb || []).some(u => !u.registered) || (reg().cable || []).some(u => u.state === 'device')); if (foot.hidden) return;
     const tags = Array.from(new Set(tagNames().concat(find.setupTags)));
     if (find.tag === null) { const last = store.get('addTag', ''); find.tag = tags.includes(last) ? last : ''; }
     if (find.tag && find.tag !== NEW_TAG && !tags.includes(find.tag)) find.tag = '';
@@ -3466,7 +3493,9 @@ function openFind(at) {
 
   // --- USB ---
   function drawUsb() {
-    usbBox.textContent = ''; const list = (reg().usb || []).filter(u => !u.registered); if (!on() || !list.length) return;
+    usbBox.textContent = ''; if (!on()) return;
+    drawCable(reg().cable || []);
+    const list = (reg().usb || []).filter(u => !u.registered); if (!list.length) return;
     usbBox.appendChild(sec('On USB'));
     usbBox.appendChild(el('p', 'help', 'Plugged into the proxy machine. "Switch to WiFi & add" turns on ADB over WiFi and adds the phone, with the tag chosen below. Unplug it afterwards.'));
     for (const u of list) {
@@ -3481,6 +3510,32 @@ function openFind(at) {
           if (r.ok) keepTag(tag);
           await loadStats(true); drawUsb(); drawLists(); drawFoot();
           say(r.ok ? 'Added ' + r.name + ' at ' + r.ip + '. You can unplug it now.' : r.error, !r.ok, r.ok && tag ? btn('Set up "' + tag + '"…', () => setUp(tag)) : null);
+        });
+        const right = el('div', 'usb-act'); right.append(inp, b); row.appendChild(right);
+      }
+      usbBox.appendChild(row);
+    }
+  }
+
+  // phones on USB slaves are added by themselves; here are the ones that could not be, and the ones removed from the list
+  function drawCable(list) {
+    if (!list.length) return;
+    usbBox.appendChild(sec('On USB slaves, not in the list'));
+    for (const u of list) {
+      const row = el('div', 'find-line'), w = el('div', 'what', u.model || u.serial), s2 = el('div', 'st'), ok = u.state === 'device';
+      w.appendChild(el('span', 'dim', [u.model ? u.serial : null, u.slave, usbPlace(u)].filter(Boolean).join(' · ')));
+      s2.appendChild(dot(ok && !u.msg ? '--good' : '--warning', ok ? 'Connected' : u.state === 'unauthorized' ? 'Key not accepted' : u.state === 'starting' ? 'Connecting' : u.state, 'status'));
+      if (u.msg) s2.appendChild(el('span', 'dim', u.msg));
+      w.appendChild(s2); row.appendChild(w);
+      if (ok) {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = u.suggestedName || ''; inp.setAttribute('aria-label', 'Name for ' + (u.model || u.serial));
+        const b = btn('Add', async () => {
+          const tag = tagNow(); if (!tag && find.tag === NEW_TAG) return needTag();
+          b.disabled = true; say('');
+          const r = await regAction('usb/add-phone', { serial: u.serial, name: inp.value.trim() === u.suggestedName ? '' : inp.value.trim(), tag });
+          if (r.ok) keepTag(tag);
+          await loadStats(true); drawUsb(); drawFoot();
+          say(r.ok ? (r.added ? 'Added ' : 'This phone was in the list already: ') + r.name + '.' : r.error, !r.ok);
         });
         const right = el('div', 'usb-act'); right.append(inp, b); row.appendChild(right);
       }
@@ -3516,6 +3571,114 @@ function openFind(at) {
   })();
 }
 $('findBtn').addEventListener('click', () => openFind());
+
+// ---------- USB slaves ----------
+// since when a slave is away: it was connected before, or did not come back within a minute after the proxy restarted
+const slaveLost = (s) => s.connected ? null : s.lost ? s.lost.t : s.added < state.stats.startedAt && state.stats.time - state.stats.startedAt > 60e3 ? state.stats.startedAt : null;
+function slaveState(s, now) {
+  if (s.connected) return ['--good', 'Connected', s.phones ? s.ready + ' of ' + plural(s.phones, 'phone') + ' ready' : 'no phones plugged in'];
+  if (s.lost) return ['--critical', 'Lost ' + fmtAgo(s.lost.t, now), s.lost.phones ? plural(s.lost.phones, 'phone') + ' ' + (s.lost.phones === 1 ? 'was' : 'were') + ' on it' : ''];
+  return slaveLost(s) ? ['--critical', 'Not connected', 'not since the proxy started, ' + fmtAgo(state.stats.startedAt, now)] : ['--muted', 'Not connected yet', 'run its command on the new computer'];
+}
+function renderSlaves() {
+  const u = state.stats.usb, b = $('slavesBtn'), strip = $('slavesStrip');
+  b.hidden = !u; strip.hidden = true;
+  if (!u) return;
+  colBy('ip').label = 'IP or USB port';
+  const up = u.slaves.filter(s => s.connected).length, lost = u.slaves.filter(slaveLost), now = state.stats.time;
+  b.textContent = 'USB slaves' + (u.slaves.length ? ' ' + up + '/' + u.slaves.length : '');
+  if (!lost.length && !u.error) return;
+  strip.hidden = false; strip.textContent = '';
+  const n = lost.reduce((a, s) => a + (s.lost ? s.lost.phones : 0), 0), names = lost.slice(0, 3).map(s => s.name).join(', ') + (lost.length > 3 ? ' and ' + (lost.length - 3) + ' more' : '');
+  strip.appendChild(dot('--critical', u.error ? u.error : 'USB slave' + (lost.length === 1 ? ' ' + names + ' has' : 's ' + names + ' have') + ' not been connected for ' + fmtDur((now - Math.min(...lost.map(slaveLost))) / 1000) + (n ? ': ' + plural(n, 'phone') + ' lost the cable' : ''), 'status'));
+  const sp = document.createElement('span'); sp.className = 'spacer';
+  const go = document.createElement('button'); go.className = 'btn small'; go.textContent = 'Show slaves'; go.addEventListener('click', openSlaves); strip.append(sp, go);
+}
+const slavesDlg = { draw: null };
+function openSlaves() {
+  if (slavesDlg.draw) return;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const btn = (text, fn, cls) => { const b = el('button', 'btn ' + (cls || 'small'), text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const dlg = el('dialog', 'keys-dlg find-dlg'); dlg.setAttribute('aria-labelledby', 'slavesTitle');
+  const head = el('div', 'find-head'), title = el('h3', '', 'USB slaves'), x = el('button', 'dr-close', '×'); title.id = 'slavesTitle'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => dlg.close());
+  const body = el('div', 'find-body'), msg = el('div', 'find-msg'), list = el('div'), added = el('div'), form = el('div', 'slave-new'); msg.setAttribute('role', 'status');
+  const say = (text, bad) => { msg.textContent = ''; if (text) msg.appendChild(el('div', 'dr-msg' + (bad ? ' bad' : ''), text)); };
+  let waiting = null;       // the slave whose command is shown
+  // numbering the ports of a board: the phones are plugged in one after the other, this shows which number is next
+  let run = null, busyPorts = false;
+  const numbering = el('div'); numbering.hidden = true;
+  const ports = async (what, more) => {
+    busyPorts = true;
+    const r = state.demo ? { ok: false, error: 'Demo page: there is no board here.' } : await regAction('usb/ports', Object.assign({ do: what }, more));
+    busyPorts = false;
+    say(r.ok ? (what === 'finish' ? r.ports + ' ports have their number now.' : '') : r.error || 'failed', !r.ok);
+    if (r.run !== undefined) showRun(r.run);
+    if (what === 'finish' && r.ok) loadStats(true);
+  };
+  const showRun = (r) => {
+    const sig = JSON.stringify(r); if (numbering.dataset.sig === sig) return; numbering.dataset.sig = sig;
+    const was = !!run; run = r; numbering.hidden = !r; list.hidden = added.hidden = form.hidden = !!r; numbering.textContent = '';
+    if (!r) { if (was) draw(); return; }
+    const n = r.list.length + 1, some = r.list.some(Boolean);
+    numbering.append(el('h4', '', 'Numbering the ports on ' + r.slave), el('p', 'help', 'Plug phones into the board one at a time, starting at port 1, and wait until the number below goes up. One phone that you move from port to port works too. The phones need USB debugging switched on.'),
+      el('div', 'port-next', 'Now port ' + n), el('div', 'port-list'));
+    numbering.querySelector('.port-next').setAttribute('role', 'status');
+    r.list.forEach((p, i) => { const s = el('span', p ? '' : 'out', String(i + 1)); s.title = p ? 'Socket ' + p : 'Left out'; numbering.querySelector('.port-list').appendChild(s); });
+    if (r.note) numbering.appendChild(el('p', 'help', r.note));
+    const row = el('div', 'find-acts'), all = btn('Save for all boards', () => ports('finish', { all: true }), 'primary'), one = btn('Save for this board only', () => ports('finish', { all: false }), ''), undo = btn('Undo port ' + (n - 1), () => ports('undo'), ''), skip = btn('Leave out port ' + n, () => ports('skip'), '');
+    all.disabled = one.disabled = !some; undo.hidden = n === 1;
+    row.append(all, one, undo, skip, btn('Cancel', () => ports('cancel'), '')); numbering.appendChild(row);
+  };
+  const poll = async () => {
+    if (!dlg.open) return;
+    if (!busyPorts && !state.demo) try { const r = await getJSON('api/usb/ports'); if (!busyPorts) showRun(r.run); } catch (e) {}
+    setTimeout(poll, run ? 1000 : 5000);
+  };
+  const draw = () => {
+    if (run) return;
+    const u = state.stats.usb || { slaves: [] }, now = state.stats.time; list.textContent = '';
+    list.appendChild(el('p', 'help', 'The computers that the phone boards are plugged into. Each one connects to port ' + u.port + ' of this proxy.'));
+    if (!u.slaves.length) list.appendChild(el('p', 'help', 'None yet. Give the first one a name below.'));
+    for (const s of u.slaves) {
+      const [col, label, more] = slaveState(s, now), row = el('div', 'find-line'), w = el('div', 'what', s.name), st = el('div', 'st');
+      w.appendChild(el('span', 'dim', [s.ip, s.os].filter(Boolean).join(' · ')));
+      st.append(dot(col, label, 'status'), el('span', 'dim', more)); w.appendChild(st);
+      const used = (s.usb || []).filter(c => c.devices > c.hubs);
+      for (const [i, c] of used.entries()) w.appendChild(el('div', 'dim', 'USB' + (used.length > 1 ? ' controller ' + (i + 1) : '') + ': ' + plural(c.devices, 'device') + (c.hubs ? ', ' + c.hubs + ' of them hubs' : '') + ', ' + c.endpoints + ' endpoints')).style.marginLeft = '0';
+      if (s.connected && s.current === false) w.appendChild(el('div', 'dim', 'Getting the current helper program…')).style.marginLeft = '0';
+      const rm = btn('Remove', async () => {
+        if (!confirm('Remove ' + s.name + '?' + (s.phones ? ' Its ' + plural(s.phones, 'phone') + ' will lose the cable.' : '') + ' Its key stops working. To use it again, add it again and run the new command on it.')) return;
+        const r = await regAction('usb/remove-slave', { name: s.name });
+        say(r.ok ? s.name + ' is removed.' : r.error, !r.ok); if (r.ok && waiting === s.name) { waiting = null; added.textContent = ''; }
+        loadStats(true);
+      });
+      rm.setAttribute('aria-label', 'Remove ' + s.name);
+      const acts = el('div', 'usb-act');
+      if (s.connected) { const nb = btn(s.numbered ? 'Number ports again' : 'Number ports', () => ports('start', { slave: s.name })); nb.setAttribute('aria-label', nb.textContent + ' on ' + s.name); acts.appendChild(nb); }
+      acts.appendChild(rm); row.append(w, acts); list.appendChild(row);
+      if (waiting === s.name && s.connected) { waiting = null; added.textContent = ''; say(s.name + ' is connected. You can plug phones in now.'); }
+    }
+  };
+  const inp = el('input'); inp.type = 'text'; inp.id = 'slaveName'; inp.maxLength = 31; inp.spellcheck = false; inp.autocapitalize = 'off';
+  const suggest = () => { const have = new Set(((state.stats.usb || {}).slaves || []).map(s => s.name)); let last = Array.from(have).pop() || 'tiny-0', m = /^(.*?)(\d+)$/.exec(last) || [0, last + '-', 1], i = Number(m[2]) + 1; while (have.has(m[1] + i)) i++; inp.value = m[1] + i; };
+  const add = btn('Add slave', async () => {
+    add.disabled = true; say('');
+    const r = await regAction('usb/add-slave', { name: inp.value.trim() });
+    add.disabled = false;
+    if (!r.ok) return say(r.error, true);
+    waiting = r.name; added.textContent = '';
+    const code = el('code', 'slave-cmd mono', r.command), acts = el('div', 'find-acts'), cp = btn('Copy', () => copyText(r.command, cp));
+    added.append(el('p', 'help', 'Run this on ' + r.name + ', in a terminal. It needs Debian 12, Ubuntu 24.04 or newer. The command holds the key of ' + r.name + ', so keep it to yourself. It is shown only now.'), code, acts); acts.appendChild(cp);
+    await loadStats(true); suggest(); cp.focus();
+  }, 'primary');
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add.click(); });
+  const lab = el('label', '', 'New slave'); lab.htmlFor = 'slaveName'; form.append(lab, inp, add);
+  slavesDlg.draw = draw;
+  head.append(title, el('span', 'spacer'), x); body.append(msg, numbering, list, added, form); dlg.append(head, body);
+  dlg.addEventListener('close', () => { slavesDlg.draw = null; dlg.remove(); $('slavesBtn').focus(); });
+  document.body.appendChild(dlg); dlg.showModal(); draw(); suggest(); poll();
+}
+$('slavesBtn').addEventListener('click', openSlaves);
 
 // demo: setup check results (most in sync, some drifted, one not set up)
 function demoFarm(d, now) {
