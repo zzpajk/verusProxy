@@ -282,7 +282,7 @@ For more phones than the WiFi can carry: the phones hang on USB boards, the boar
 | `127.0.0.1:8080` (`dashboard.port`) | the dashboard |
 | `127.0.0.1:3128` | a web proxy on the slave, for downloads. Only to the internet, ports 80 and 443, not to your LAN |
 | `127.0.0.1:10022` | GitHub's SSH port |
-| `127.0.0.1:8079` | one line about the cable: `box=up` or `box=down`, the time, the slave's name |
+| `127.0.0.1:8079` | one line about the cable: `box=up`, `box=down` (this proxy is away) or `box=lost` (the slave has no network itself), the time, the slave's name |
 
 When a slave, its network cable or the hub fails, the miners notice at once and go to the next pool in their `verus.conf`; everything reconnects by itself within seconds. The helper also sets the clock of phones that started without the internet, and resets a USB port where a phone stays unreachable (at most every 10 minutes).
 
@@ -295,6 +295,13 @@ node deploy/usb-slave.js add tiny-1      # also: list, remove tiny-1
 The command holds the slave's key, so keep it to yourself; it is shown once. It installs Node, `adb` and the helper as the service `verus-slave` (`journalctl -u verus-slave -f` shows what it does). After an update of this proxy the slaves get the new helper by themselves; one that does not start is not used.
 
 **The phones have to accept the slaves' ADB key** (`data/usb/adbkey.pub`, the same for all slaves, separate from this machine's own key). With `usb.enabled` it is one of the keys that the farm setup check wants on every phone, so Apply installs it. Do that while the phone is still on WiFi: without a screen nobody can answer the question on the phone. (Switching USB on makes all phones drift on this key at once. Automatic repairs then pause and ask you to look; "I have looked, go on" lets them install it everywhere.)
+
+**Cable first, WiFi as backup** is the farm profile setting `cable`, off by default. Switched on for a phone, a tag or all phones, and after *Apply profile*, it works like this:
+- The miner settings get two pools: `127.0.0.1` (the cable), then this proxy over WiFi. The miner goes to the second one a few seconds after the first fails; the boot script sends it back when the cable works again, within about a minute.
+- After 10 minutes of mining over the cable the phone switches its WiFi off, and on again after 5 minutes without the cable. A slave that restarts does not bring its phones onto WiFi, a cable that keeps coming and going does. When only this proxy is away, WiFi stays off, because it would not help. `cableWifi: "on"` keeps WiFi on all the time, for the first tests.
+- `apt`, `curl`, `git` and the SSH connection to GitHub go over the cable while it is there (a block of its own in `~/.curlrc`, `~/.gitconfig` and `~/.ssh/config`, and a file in `$PREFIX/etc/apt/apt.conf.d`), and the direct way otherwise.
+- In Testing, and while a benchmark job runs, the miner's pool and WiFi stay as they are; only a lost cable still switches WiFi on.
+- A phone with the setting on that hangs on no cable works over WiFi as before, so it can be on for all phones, plugged in or not. That is never drift; the phone's details show which way it goes now. What happened and when is in `~/.verusproxy/boot.log`. Phones without the setting keep their boot script and its stamp.
 
 **On the dashboard** a phone on a slave is the same device as on WiFi. The column with its IP address shows the slave and the port instead. ADB, SSH, Apply and the Screen button go over the cable while it is plugged in, and over WiFi again when it is not. A new phone is added by itself about 20 seconds after it was plugged in, with the tag of its board if `usb.boards` gives it one; nothing on it is changed until you set it up. A phone that you remove from the list while it is plugged in waits under "Add phones". When a slave is lost, a red line says since when and how many phones were on it.
 
@@ -353,6 +360,8 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 | `wallet` | wallet in the miner settings; empty = a phone keeps the one it has, and a fresh phone gets the one most phones use |
 | `testing` | `true`: in Testing for good, see below |
 | `autoFix` | `false`: automatic repairs leave the phone alone, see below (default `true`) |
+| `cable` | `true`: over a USB slave computer when the phone hangs on one, WiFi as backup, see *Phones on USB*. Changes the miner settings and the boot script (Termux miners only) |
+| `cableWifi` | with `cable`: `"auto"` switches WiFi off while the cable works, `"on"` leaves it on |
 | `agent` | boot script starts `~/verus-agent.sh` when it is there (not checked) |
 | `retireBootScripts` | old boot scripts the managed one replaces; reported while they are in `~/.termux/boot`, moved to `~/.verusproxy/retired-boot`, never deleted |
 | (always) | ccminer runs exactly once |

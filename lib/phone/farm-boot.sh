@@ -231,6 +231,101 @@ runner_up() {
   bash "$TH/phone-runner.sh" start >/dev/null 2>&1 && log "benchmark runner started"
 }
 job_running() { pgrep -f "$TH/verus-runs/(scripts|work-)" >/dev/null 2>&1; }
+
+# ---- USB cable (profile "cable"): for a phone on a slave computer ----
+# The slave's helper leads ports on this phone's own 127.0.0.1 through the cable: the proxy (the first pool in the
+# miner settings; the second one is the proxy over WiFi), a web proxy for downloads, GitHub's SSH port, and port
+# 8079, which answers with one line:
+#   box=up    the proxy is there
+#   box=down  the cable and the slave are fine, the proxy is away: WiFi would not help
+#   box=lost  the slave has no network itself: as good as no cable
+# The miner leaves a dead pool by itself, but never goes back: that is done here. WiFi goes off after 10 minutes of
+# mining over the cable and on again after 5 minutes without it. One round of the watchdog is about a minute;
+# rounds are counted, not the clock, which jumps when a phone without a battery gets the time.
+WEB=http://127.0.0.1:3128
+cable=''; dl=''; said=''; c_up=0; c_mined=0; c_gone=0; c_wifi=0; c_back=0
+ask() { # PORT [TEXT]: what a port on this phone answers
+  timeout 5 bash -c 'exec 3<>"/dev/tcp/127.0.0.1/$1" || exit 1; [ -z "$2" ] || printf %s "$2" >&3; cat <&3' ask "$1" "$2" 2>/dev/null | tr -d '\000'
+}
+marked() { # FILE: stdin goes to the top of the file, between two marks, instead of what was there; no stdin: only out
+  new=$(cat); old=$(sed '/^# BEGIN verusproxy cable$/,/^# END verusproxy cable$/d' "$1" 2>/dev/null)
+  [ -n "$new$old" ] || { rm -f "$1"; return; }
+  { [ -z "$new" ] || printf '# BEGIN verusproxy cable\n%s\n# END verusproxy cable\n' "$new"; [ -z "$old" ] || printf '%s\n' "$old"; } > "$1.vp" &&
+    chmod 600 "$1.vp" && mv -f "$1.vp" "$1"
+}
+# apt, curl, git and ssh read these files each time they start: what runs already (the job runner) follows too
+downloads() { # cable | wifi
+  [ "$1" = "$dl" ] && return
+  dl=$1; apt="${PREFIX:-/data/data/com.termux/files/usr}/etc/apt/apt.conf.d"
+  if [ "$1" = wifi ]; then
+    rm -f "$apt/99verusproxy-cable"
+    for f in "$TH/.curlrc" "$TH/.gitconfig" "$TH/.ssh/config"; do [ -f "$f" ] && marked "$f" < /dev/null; done
+    return
+  fi
+  mkdir -p "$apt" "$TH/.ssh"; chmod 700 "$TH/.ssh"
+  printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "$WEB" "$WEB" > "$apt/99verusproxy-cable"
+  # (the dashboard has a port of its own on the cable: the web proxy leads to the internet only)
+  h=${PROXY_URL#*://}; h=${h%%/*}
+  { printf 'proxy = "%s"\nnoproxy = "127.0.0.1,localhost%s"\n' "$WEB" "${h:+,${h%:*}}"
+    case "$h" in *:*) printf 'connect-to = "%s:127.0.0.1:%s"\n' "$h" "${h##*:}" ;; esac; } | marked "$TH/.curlrc"
+  printf '[http]\n\tproxy = %s\n' "$WEB" | marked "$TH/.gitconfig"
+  # ("Host *" at the end: what follows in the file is for all hosts again)
+  printf 'Host github.com\n  HostName 127.0.0.1\n  Port 10022\n  HostKeyAlias github.com\nHost *\n' | marked "$TH/.ssh/config"
+}
+wifi() { # enable | disable, why. Android remembers it over a reboot
+  now=$(su -c 'settings get global wifi_on' 2>/dev/null | tr -cd 0-9)      # 0 and 3 are off
+  case "$1:$now" in enable:1|enable:2|disable:0|disable:3|disable:) return 0 ;; esac
+  su -c "svc wifi $1" >/dev/null 2>&1; sleep 2
+  # (asked again: "svc" says nothing when it is not allowed to)
+  now=$(su -c 'settings get global wifi_on' 2>/dev/null | tr -cd 0-9)
+  case "$1:$now" in enable:1|enable:2|disable:0|disable:3) log "WiFi ${1}d: $2"; said=''; return 0 ;; esac
+  [ "$said" = "$1" ] || log "WiFi could not be ${1}d ($2), trying again every minute"
+  said=$1; return 1
+}
+cable_round() { # 1 = in Testing, or a benchmark job runs: then it only brings WiFi back
+  a=$(ask 8079)
+  case "$a" in box=up*) c=up ;; box=down*) c=down ;; *) c=gone ;; esac
+  if [ $c != "$cable" ]; then
+    case $c in
+      up) s=${a##*slave=}; log "cable: connected through ${s%% *}" ;;
+      down) log "cable: connected, but the proxy is away" ;;
+      gone) [ -z "$cable" ] || log "cable: gone" ;;
+    esac
+    cable=$c; echo $c > "$VP/cable"
+  fi
+  if [ $c = gone ]; then downloads wifi; else downloads cable; fi
+
+  # a cable that comes and goes counts as gone until it has held for 5 rounds
+  if [ $c = up ]; then c_up=$((c_up + 1)); [ $c_up -lt 5 ] || c_gone=0
+  else c_up=0; [ $c = down ] || c_gone=$((c_gone + 1)); fi
+
+  on=0
+  if [ $c = up ]; then
+    case "$(ask 4068 pool)" in
+      *URL=*//127.0.0.1:*) on=1; c_back=0 ;;
+      # twice, then every 10 rounds: a pool that does not take the miner costs it some seconds each time
+      *URL=*) if [ "$1" = 0 ] && { [ $c_back -lt 2 ] || [ $((c_back % 10)) = 0 ]; }; then
+          case "$(ask 4068 'pool|0')" in *URL=*//127.0.0.1:*) ask 4068 'switchpool|0' >/dev/null; log "cable: the miner is told to go back to it" ;; esac
+        fi
+        c_back=$((c_back + 1)) ;;
+    esac
+  fi
+  if [ $on = 1 ]; then c_mined=$((c_mined + 1)); else c_mined=0; fi
+
+  if [ "$CABLE_WIFI" = on ]; then set -- enable "it always stays on (cableWifi)"
+  elif [ $c_gone -ge 5 ]; then set -- enable "no cable for 5 minutes"
+  elif [ $c_mined -ge 10 ] && [ "$1" = 0 ]; then set -- disable "10 minutes on the cable"
+  else c_wifi=0; return 0; fi
+  # looked at again every 10 rounds, in case somebody or Android changed it
+  [ $((c_wifi % 10)) = 0 ] && { wifi "$1" "$2" || c_wifi=-1; }
+  c_wifi=$((c_wifi + 1))
+}
+# switched off in the profile: nothing may stay behind that needs the cable
+if [ "${CABLE:-0}" != 1 ] && [ -f "$VP/cable" ]; then
+  downloads wifi
+  wifi enable "the cable setting is off" && rm -f "$VP/cable"
+fi
+
 paused=0; stopped=0; testing=0
 # (left by a watchdog that was replaced, or by a reboot, in the middle of a job)
 [ -f "$VP/miner.paused" ] && { paused=1; grep -q stopped "$VP/miner.paused" && stopped=1; }
@@ -240,6 +335,9 @@ while :; do
   if held; then
     [ $testing = 0 ] && { testing=1; log "testing: the miner, the CPU cores and the app in front are left alone"; }
   elif [ $testing = 1 ]; then testing=0; n=0; started=0; fails=0; log "testing is over: back to normal"
+  fi
+  if [ "${CABLE:-0}" = 1 ]; then
+    if [ $testing = 1 ] || job_running; then cable_round 1; else cable_round 0; fi
   fi
   [ $testing = 0 ] && [ $((n % 3)) = 0 ] && keep_front
   [ $((n % 5)) = 0 ] && led_up
