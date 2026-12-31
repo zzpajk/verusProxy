@@ -2,6 +2,7 @@ const cluster = require("cluster");
 const totalCPUs = require("os").cpus().length;
 const minerListener = require('./lib/miner_listener.js');
 const { FleetStats } = require('./lib/stats_master.js');
+const { Usb } = require('./lib/usb.js');
 const dashboard = require('./lib/dashboard_server.js');
 const { PoolManager } = require('./lib/pool_manager.js');
 const poolSelect = require('./lib/pool_select.js');
@@ -41,7 +42,10 @@ if (cluster.isMaster) {
     });
     stats.poolNameFn = () => pools.activeConfig().name;
 
-    dashboard.start(config, stats, pools);
+    // phones on USB, through slave computers (a process of its own, when switched on)
+    const usb = new Usb(config);
+
+    dashboard.start(config, stats, pools, usb);
     let shutdown = function() {
         stats.save(true);     // synchronous: the process exits right after
         pools.save();

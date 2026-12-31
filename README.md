@@ -184,7 +184,7 @@ Options (environment variables): `WORKER=phone01` (otherwise taken from ccminer'
 ## One device per phone
 
 Devices are told apart by worker name **and** address:
-- **Two phones with the same worker name** (e.g. a copied ccminer config) are shown as two devices: the one that had the name keeps it, the other appears as `name@address`, both marked *name also used by …*. Give each phone its own worker name (the part after the dot in ccminer's user name).
+- **Two phones with the same worker name** (e.g. a copied ccminer config) are shown as two devices: the one that had the name keeps it, the other appears as `name@address`, both marked *name also used by …*. That takes until both have handed in shares side by side: a phone that comes back from another address while its old connection is still open is not split. Give each phone its own worker name (the part after the dot in ccminer's user name).
 - **The miner running twice on one phone** (two connections from the same address, e.g. a test session next to the normal miner, or Termux and UserLAnd both mining) stays one device, marked *miner ×2*: the two share the CPU, so stop the extra one. Device details list each connection with its own shares.
 - **No device-reported hashrate** while a device is mining shows *no API*, with the reason on hover and in the device details: usually ccminer was started without `--api-bind 0.0.0.0:4068 --api-allow 0/0`, so its API only answers on the phone itself. The pool-side hashrate works regardless.
 
@@ -267,6 +267,46 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 
 - **History** is kept in `data/history/` (one small line per minute appended to a file per day; 24 h of minutes and 30 days of 15-minute points), not in `stats.json`. At 400 phones: ~28 MB in memory and ~33 MB on disk, one ~8 KB append a minute, instead of a 52 MB `stats.json` rewritten every 5 minutes. The first start moves the old history out of `stats.json` (a copy is kept as `stats.json.before-history`).
 - **ADB:** one `adb devices` per minute tells which phones are still connected; only the others get `adb connect`. The reading every minute takes about 0.15 s per phone, so 400 phones keep the 6 slots of `adb.parallel` busy for about 10 s of every minute. Device info takes longer, so at most 12 phones a minute are read again, also when all of them restart after a power cut. Raise `adb.parallel` (6) to 16-24 for hundreds of phones. `adb.servers` (1) spreads the phones over several adb servers on ports `adb.serverPort` (5037) and up; each phone always uses the same one.
+
+# Phones on USB (slave computers)
+
+For more phones than the WiFi can carry: the phones hang on USB boards, the boards on small Linux computers ("slaves"), and only the slaves are on the network. Off by default; `"usb": { "enabled": true }` in `config.local.json` switches it on.
+
+- **The helper** (`slave/helper.js`) runs on every slave. It looks after the USB ports and the phones' ADB connections, and connects to this machine on port `usb.port` (8001), encrypted, with a key of its own per slave. The slave opens nothing on the network.
+- **The hub** (`lib/usb_hub.js`) runs on this machine as a process of its own, started by the proxy. Every phone gets an address here that only this machine can reach, `127.77.x.y`. It belongs to the phone's serial number and stays the same on any port, board or slave, so the dashboard, the miner API and SSH work as with a phone on WiFi.
+- **On the phone** these ports lead through the cable, nothing has to be installed for it:
+
+| address on the phone | leads to |
+|---|---|
+| `127.0.0.1:8000` (`stratumPort`) | the stratum port of this proxy |
+| `127.0.0.1:8080` (`dashboard.port`) | the dashboard |
+| `127.0.0.1:3128` | a web proxy on the slave, for downloads. Only to the internet, ports 80 and 443, not to your LAN |
+| `127.0.0.1:10022` | GitHub's SSH port |
+| `127.0.0.1:8079` | one line about the cable: `box=up` or `box=down`, the time, the slave's name |
+
+When a slave, its network cable or the hub fails, the miners notice at once and go to the next pool in their `verus.conf`; everything reconnects by itself within seconds. The helper also sets the clock of phones that started without the internet, and resets a USB port where a phone stays unreachable (at most every 10 minutes).
+
+**Adding a slave.** It needs Debian 12, Ubuntu 24.04 or newer, on a PC or a Raspberry Pi. **USB slaves** at the top of the dashboard lists them; "Add slave" there shows one command to run on the new computer. "Remove" cuts a slave off within seconds, and its key is worthless from then on. The same without the dashboard, in the verusProxy folder on this machine:
+
+```bash
+node deploy/usb-slave.js add tiny-1      # also: list, remove tiny-1
+```
+
+The command holds the slave's key, so keep it to yourself; it is shown once. It installs Node, `adb` and the helper as the service `verus-slave` (`journalctl -u verus-slave -f` shows what it does). After an update of this proxy the slaves get the new helper by themselves; one that does not start is not used.
+
+**The phones have to accept the slaves' ADB key** (`data/usb/adbkey.pub`, the same for all slaves, separate from this machine's own key). With `usb.enabled` it is one of the keys that the farm setup check wants on every phone, so Apply installs it. Do that while the phone is still on WiFi: without a screen nobody can answer the question on the phone. (Switching USB on makes all phones drift on this key at once. Automatic repairs then pause and ask you to look; "I have looked, go on" lets them install it everywhere.)
+
+**On the dashboard** a phone on a slave is the same device as on WiFi. The column with its IP address shows the slave and the port instead. ADB, SSH, Apply and the Screen button go over the cable while it is plugged in, and over WiFi again when it is not. A new phone is added by itself about 20 seconds after it was plugged in, with the tag of its board if `usb.boards` gives it one; nothing on it is changed until you set it up. A phone that you remove from the list while it is plugged in waits under "Add phones". When a slave is lost, a red line says since when and how many phones were on it.
+
+**Numbering the ports.** Linux names a socket by its way through the board's hub chips ("board 1-4, socket 2.3"), which follows the wiring and not the numbers on the board. "Number ports" under USB slaves solves that once: plug phones into port 1, 2, 3 ... one after the other, then save. From then on the dashboard says "port 15 of 20", on all boards with the same wiring. A board that is wired differently can have its own numbering.
+
+| setting (`usb`) | default | |
+|---|---|---|
+| `enabled` | `false` | needs a restart of the proxy, like `port` |
+| `port` | `8001` | where the slaves connect to; has to be reachable from them |
+| `boards` | `{}` | a tag for the new phones on a board, e.g. `{ "tiny-1/1-4": { "tag": "Benchmark" } }`: slave and board as in the phone's details |
+
+`data/usb/` holds `slaves.json` (the keys), `addresses.json` (which phone has which address), `ports.json` (the port numbers) and the ADB key. Include it in your backup and don't share it.
 
 # Farm setup profile
 
@@ -444,6 +484,8 @@ Pool control only works when `dashboard.auth` is set (it moves all your hashrate
 ccminer disconnects when it receives nothing from its pool for `--timeout` seconds — 300 by default, but **60 as soon as more than one pool is configured**. During a long Verus block (no new job) a phone that rarely finds a share can go that long without hearing anything, so ccminer drops the connection and reconnects, or fails over to its backup pool.
 
 The proxy prevents this: if it hasn't sent a device anything for `minerKeepaliveSec` (default 30), it resends the current share target, which ccminer treats as "nothing changed" and keeps mining. Keep it below ccminer's timeout; `0` disables it.
+
+**Many phones at once:** after a restart of the proxy or the WiFi all miners reconnect in the same few seconds. The proxy takes up to `maxNewConnectionsPerSecond` (default 1000) new connections per second and drops the rest, which then try again after ccminer's `retry-pause`.
 
 Statuses in the device table:
 
