@@ -97,6 +97,7 @@
             "minerBuild": "",
             "minerEnv": "termux",
             "minerArgs": "-c ~/ccminer/verus.conf -b --api-remote",
+            "minerThreads": 0,
             "agent": true,
             "retireBootScripts": ["start-kluster.sh", "start-sshd"],
             "cronWatchdog": true,
@@ -124,7 +125,8 @@
             "sshKeys": [],
             "magiskAutoboot": "auto",
             "magiskAutobootVersion": "v2.0.0",
-            "wallet": ""
+            "wallet": "",
+            "testing": false
         },
         "proxyUrl": "",
         "groups": {},
