@@ -184,7 +184,7 @@ Options (environment variables): `WORKER=phone01` (otherwise taken from ccminer'
 ## One device per phone
 
 Devices are told apart by worker name **and** address:
-- **Two phones with the same worker name** (e.g. a copied ccminer config) are shown as two devices: the one that had the name keeps it, the other appears as `name@address`, both marked *name also used by …*. Give each phone its own worker name (the part after the dot in ccminer's user name).
+- **Two phones with the same worker name** (e.g. a copied ccminer config) are shown as two devices: the one that had the name keeps it, the other appears as `name@address`, both marked *name also used by …*. That takes until both have handed in shares side by side: a phone that comes back from another address while its old connection is still open is not split. Give each phone its own worker name (the part after the dot in ccminer's user name).
 - **The miner running twice on one phone** (two connections from the same address, e.g. a test session next to the normal miner, or Termux and UserLAnd both mining) stays one device, marked *miner ×2*: the two share the CPU, so stop the extra one. Device details list each connection with its own shares.
 - **No device-reported hashrate** while a device is mining shows *no API*, with the reason on hover and in the device details: usually ccminer was started without `--api-bind 0.0.0.0:4068 --api-allow 0/0`, so its API only answers on the phone itself. The pool-side hashrate works regardless.
 
@@ -427,6 +427,8 @@ Pool control only works when `dashboard.auth` is set (it moves all your hashrate
 ccminer disconnects when it receives nothing from its pool for `--timeout` seconds — 300 by default, but **60 as soon as more than one pool is configured**. During a long Verus block (no new job) a phone that rarely finds a share can go that long without hearing anything, so ccminer drops the connection and reconnects, or fails over to its backup pool.
 
 The proxy prevents this: if it hasn't sent a device anything for `minerKeepaliveSec` (default 30), it resends the current share target, which ccminer treats as "nothing changed" and keeps mining. Keep it below ccminer's timeout; `0` disables it.
+
+**Many phones at once:** after a restart of the proxy or the WiFi all miners reconnect in the same few seconds. The proxy takes up to `maxNewConnectionsPerSecond` (default 1000) new connections per second and drops the rest, which then try again after ccminer's `retry-pause`.
 
 Statuses in the device table:
 
