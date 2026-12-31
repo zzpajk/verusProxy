@@ -287,7 +287,7 @@ Device facts are stored with the rest of the stats in `data/stats.json`. ADB giv
 
 One profile says how every phone should be set up; the proxy checks each phone against it every hour over ADB and shows the result in the **Setup** column (In sync / Drifted / Not set up) and under *Farm setup* in the device details. The check only reads (packages, `~/.termux/boot`, `dumpsys`, properties, Magisk's root list); it changes nothing on the phones. Needs `adb.enabled` and `dashboard.auth`; it runs as root when the ADB shell has root, otherwise some items show "?".
 
-Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devices["<device name>"]`, later ones win key by key. If a device has several tags with settings, they apply in the order they have in the config file; the device details show which ones were used. (`farm.groups`, the name from before tags, still works.) Each merged profile has a short stamp (printed at startup and shown per device); the managed boot script carries it as `# verusproxy-profile: <stamp>`.
+Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devices["<device name>"]`, later ones win key by key. If a device has several tags with settings, they apply in the order they have in the config file; the device details show which ones were used. (`farm.groups`, the name from before tags, still works.) Each merged profile has a short stamp (printed at startup and shown per device); the managed boot script carries it as `# verusproxy-profile: <stamp>`. The stamp covers what is in that script: the settings it uses, the proxy's address and the miner's path. Other settings (LED colours, find me, keys, …) have checks of their own, so changing one does not make every boot script count as old; the phones are still checked again within a minute.
 
 ```json
 "farm": {
@@ -308,12 +308,17 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 | `adbWifiPort` | `service.adb.tcp.port` equals this |
 | `minerBuild` | commit, checksum prefix or code path of the miner (from *Miner updates*); empty = not checked |
 | `minerEnv` | where ccminer runs: `termux`, `userland` or `none` (the boot script only starts a Termux miner) |
-| `minerArgs` | ccminer arguments the boot script starts it with (not checked) |
+| `minerArgs` | ccminer arguments the boot script starts it with; the file after `-c` is checked, see below |
+| `minerThreads` | threads in the miner settings; `0` = one per core |
+| `wallet` | wallet in the miner settings; empty = a phone keeps the one it has, and a fresh phone gets the one most phones use |
+| `testing` | `true`: in Testing for good, see below |
 | `agent` | boot script starts `~/verus-agent.sh` when it is there (not checked) |
-| `retireBootScripts` | old boot scripts the managed one replaces; moved to `~/.verusproxy/retired-boot`, never deleted |
+| `retireBootScripts` | old boot scripts the managed one replaces; reported while they are in `~/.termux/boot`, moved to `~/.verusproxy/retired-boot`, never deleted |
 | (always) | ccminer runs exactly once |
 
-`farm.proxyUrl` (default: this machine's LAN address and dashboard port) is what the boot script gives the agent.
+`farm.proxyUrl` (default: this machine's LAN address and dashboard port) is what the boot script gives the agent, and its host is the pool in the miner settings. Set it when this machine has more than one network address, so that it can't change by itself.
+
+**Miner settings** (`~/ccminer/verus.conf`): the check compares what the file means with what Apply would write. The first pool has to be this proxy, the wallet the one from the settings, the worker name the phone's own, and the threads as in the profile. Order, pool names and extra settings do not matter, and a phone may keep any worker name that no other phone has. Apply corrects the file, keeps the old one beside it (`verus.conf.before-<date>`), and restarts the miner, because ccminer reads the file only when it starts.
 
 **The managed boot script** `~/.termux/boot/verusproxy-setup` is generated from the profile: one instance only (`~/.verusproxy/boot.lock`), wake lock (also when Apply starts it without a reboot), Termux services and sshd, then as root: ADB on, ADB over WiFi on `adbWifiPort` (restarts adbd), battery spoof, cpuset. With `minerEnv: "termux"` it keeps ccminer running in screen `ccminer` (never a second one, also not next to a UserLAnd miner), restarting it after 10 s / 30 s / 120 s when it keeps dying; it re-applies the cpuset when Android resets it and starts the agent. With `minerEnv: "userland"` it runs `~/kluster/update-UserLAnd.sh` once at boot, as `start-kluster.sh` did. Log: `~/.verusproxy/boot.log`. It replaces `start-kluster.sh` (ADB, battery spoof, UserLAnd start) and `start-sshd`; other boot scripts (e.g. `verus-runner.sh`) and the kluster cron jobs are left alone.
 
@@ -327,6 +332,17 @@ Settings: `farm.defaults`, then `farm.tags["<dashboard tag>"]`, then `farm.devic
 | `setupPhoneMin` | `45` | minutes before a phone is given up on and its place goes to the next one |
 
 API: `POST /api/farm/batch/plan {"tag": "..."}`, `GET /api/farm/batch`, `POST /api/farm/batch/start {"id": "..."}`, `POST /api/farm/batch/stop {"id": "..."}`.
+
+**Testing** (*Testing…* in the *Farm setup* line, in a phone's details, or in the Tags menu) leaves phones alone while you benchmark or try things on them:
+- *Some phones, until a time:* tick them, give a reason and how long (up to 30 days). It ends by itself.
+- *Every phone with a tag,* also ones that get the tag later, until you switch it off. `"testing": true` in the farm settings of a tag or device does the same.
+- *A benchmark job* (`~/.verusproxy/miner.paused` and its script running) counts as Testing by itself until the job is done.
+
+These phones are still checked, and shown as *Testing · 3 differences* instead of *Drifted*. *Apply*, *Set up a tag* and *Miner updates* leave them out, and so do commands to several phones; a command or a miner for one phone picked by itself still works (the page asks). On the phone the watchdog leaves the miner, the cpuset, the screen and the app in front alone, so after a reboot the miner stays off until Testing ends. ADB, sshd, the wake lock and the battery spoof are kept, and a benchmark job still gets the CPU to itself. The proxy tells the phone with the file `~/.verusproxy/hold` (`UNTIL=<seconds since 1970>`, `0` = until it is removed), over SSH or ADB root, and tries again while the phone does not answer; an end time also works while the proxy is away. This needs boot script version 12: a phone with an older one says so in its details. When Testing ends, the phone is checked at once and shows as drifted if it differs from its profile.
+
+**History:** `data/farm-log.jsonl` (10 MB, then `.1`) keeps what drifted when, when it was right again, what Apply did and when a phone was in Testing. A phone's details show it, with how long each item has been wrong.
+
+API: `POST /api/farm/testing/start {"workers": [...], "minutes": 60, "reason": "..."}`, `POST /api/farm/testing/end {"workers": [...]}`, `POST /api/farm/testing/tag {"tag": "...", "on": true|false, "reason": "..."}`, `GET /api/farm/history?worker=...`.
 
 Tests (no phones, no network): `npm test`.
 

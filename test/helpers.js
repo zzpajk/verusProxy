@@ -33,8 +33,10 @@ class Phone {
             pol: 'policy=2|uid=2000|until=0' + (d.has('magiskGrant') ? ' policy=2|uid=10150|until=0' : ''), farm_done: 1 });
         if (script.includes('farm2_done=1')) return this.kv({ screen: 'ON_UNLOCKED', focus: d.has('foreground') ? 'com.termux/x' : '', led_hash: d.has('statusLed') ? led : undefined, led_run: on('statusLed'), led_target: 0,
             'sig_com.termux': this.termux ? this.signer : '', 'sig_com.termux.boot': this.termux ? this.signer : '', lock_off: d.has('lockScreen'), wakelock: this.wakeUnread ? undefined : on('wakeLock'), farm2_done: 1 });
-        if (script.includes('farm3_done=1')) return this.kv({ miner_bin: on('minerProgram'), miner_conf: on('minerConf'), pkg_bad: this.unpacked ? '' : undefined, pkg_missing: this.unpacked ? (this.openssh ? '' : 'git ssh') : undefined,
+        if (script.includes('farm3_done=1')) return this.kv({ miner_bin: on('minerProgram'), miner_conf: this.conf ? 1 : on('minerConf'), miner_cfg_len: this.conf && this.conf.length, miner_cfg: this.conf && this.conf.replace(/\s+/g, ' '),
+            miner_paused: this.job || undefined, job_run: this.job || undefined, hold: this.hold, boot_v: d.has('bootScript') ? this.bootV || 12 : undefined, pkg_bad: this.unpacked ? '' : undefined, pkg_missing: this.unpacked ? (this.openssh ? '' : 'git ssh') : undefined,
             keys_done: 1, adb_fp: want.adbFps.join(' '), ssh_block: d.has('keys') ? want.sshHash : undefined, farm3_done: 1 });
+        if (/verusproxy\/hold/.test(script)) return this.setHold(script);
         // Apply's steps over ADB
         this.log.push(script.slice(0, 60));
         if (this.broken && this.broken.test(script)) return { code: 1, out: '', err: 'broken on purpose' };
@@ -52,16 +54,20 @@ class Phone {
     }
     async ssh(cmd) {
         if (!this.sshd || !this.keyTrusted) return { code: 255, out: '', err: this.sshd ? 'Permission denied (publickey).' : 'Connection refused' };
+        if (/verusproxy\/hold/.test(cmd)) return this.setHold(cmd);
         this.log.push('ssh ' + cmd.slice(0, 60));
         let d = this.done;
         if (/authorized_keys/.test(cmd)) d.add('keys');
         else if (/led\.conf|led-run/.test(cmd)) d.add('statusLed');
         else if (/crontab/.test(cmd)) d.add('cronWatchdog');
         else if (/\.termux\/boot/.test(cmd)) d.add('bootScript');
-        else if (/vptmp/.test(cmd)) d.add('minerConf');
+        else if (/vptmp/.test(cmd)) { d.add('minerConf'); this.conf = Buffer.from(/echo (\S+) \| base64/.exec(cmd)[1], 'base64').toString(); }
+        else if (/pkill -f "\^\$B/.test(cmd)) this.restarts = (this.restarts || 0) + 1;
         else if (/screen -dmS/.test(cmd)) d.add('ccminer');
         return { code: 0, out: 'ok', err: '' };
     }
+    // the file that tells the phone's watchdog about Testing
+    setHold(cmd) { let m = /UNTIL=(\d+)/.exec(cmd); if (m) this.hold = Number(m[1]); else delete this.hold; return { code: 0, out: 'hold_ok', err: '' }; }
     close() { if (this.sshd) this.sshd.close(); }
 }
 

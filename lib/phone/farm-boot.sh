@@ -4,6 +4,16 @@ TH=/data/data/com.termux/files/home
 VP="$TH/.verusproxy"; LOG="$VP/boot.log"; LOCK="$VP/boot.lock"
 mkdir -p "$VP"
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+# Testing: the proxy leaves this file while the phone is used for benchmarks or experiments. The miner, the CPU
+# cores and the app in front are then left alone. "UNTIL=<seconds since 1970>" ends it here too, should the proxy
+# be away; without UNTIL, or 0, it lasts until the proxy removes the file. (A clock still wrong after a boot
+# without battery is behind, never ahead: it cannot end a test early)
+held() {
+  [ -f "$VP/hold" ] || return 1
+  u=$(sed -n 's/^UNTIL=\([0-9][0-9]*\)$/\1/p' "$VP/hold" 2>/dev/null | head -n 1)
+  [ "${u:-0}" -gt 0 ] && [ "$(date +%s)" -ge "$u" ] || return 0
+  rm -f "$VP/hold"; return 1
+}
 
 # ---- status LED and "find me" (runs as root, started by the watchdog: sh <this script> led-run) ----
 # Settings come from ~/.verusproxy/led.conf, written by the proxy: LED, TARGET_KHS, OK_PCT, SLOW_PCT,
@@ -58,7 +68,7 @@ led_main() {
     now=$(date +%s); khs=""
     if [ "$FINDME_UNTIL" -gt "$now" ]; then state=find
     elif [ "$LED" != 1 ]; then state=off
-    elif [ -f "$VP/miner.paused" ]; then state=bench
+    elif [ -f "$VP/miner.paused" ] || [ -f "$VP/hold" ]; then state=bench
     else
       sm=$(echo summary | nc -w 3 127.0.0.1 4068 2>/dev/null | tr ';' '\n')
       khs=$(echo "$sm" | sed -n 's/^KHS=\([0-9]*\).*/\1/p'); up=$(echo "$sm" | sed -n 's/^UPTIME=\([0-9]*\).*/\1/p')
@@ -77,7 +87,7 @@ led_main() {
       ok) led "$COLOR_OK" 1000 0 ;;
       slow) led "$COLOR_OK" 1000 1500 ;;
       bad) led "$COLOR_BAD" 1000 0 ;;
-      bench) led 00FFFF 1000 1000 ;;      # cyan blink: a benchmark job has the CPU
+      bench) led 00FFFF 1000 1000 ;;      # cyan blink: a benchmark job has the CPU, or Testing
       find) if [ "$COLOR_FIND" = CYCLE ]; then set -- FF0000 00FF00 0000FF FFFFFF FF00FF 00FFFF; shift $((n % 6)); led "$1" 300 300; else led "$COLOR_FIND" 300 300; fi ;;
       off) [ "$last" != off ] && led 000000 0 0 ;;
     esac
@@ -139,11 +149,12 @@ case "$BATTERY_SPOOF" in
   1) asroot "dumpsys battery unplug; dumpsys battery set status 4; dumpsys battery set level 100" ;;
   0) asroot "dumpsys battery reset" ;;
 esac
-[ -n "$CPUSET" ] && asroot "echo $CPUSET > /dev/cpuset/foreground/cpus"
-[ "$KEEP_FRONT" = 1 ] && asroot "settings put system screen_off_timeout $SCREEN_TIMEOUT_MS"
+held && log "testing: not touching the CPU cores, the screen or the miner"
+[ -n "$CPUSET" ] && ! held && asroot "echo $CPUSET > /dev/cpuset/foreground/cpus"
+[ "$KEEP_FRONT" = 1 ] && ! held && asroot "settings put system screen_off_timeout $SCREEN_TIMEOUT_MS"
 
 # UserLAnd miners: what start-kluster.sh did at boot (the kluster cron job keeps it up afterwards)
-if [ "$MINER_ENV" = userland ] && [ -f "$HOME/kluster/update-UserLAnd.sh" ]; then
+if [ "$MINER_ENV" = userland ] && ! held && [ -f "$HOME/kluster/update-UserLAnd.sh" ]; then
   log "starting UserLAnd and its miner (kluster/update-UserLAnd.sh)"
   bash "$HOME/kluster/update-UserLAnd.sh" >/dev/null 2>&1 || log "update-UserLAnd.sh exited $?"
 fi
@@ -191,20 +202,30 @@ runner_up() {
   bash "$TH/phone-runner.sh" start >/dev/null 2>&1 && log "benchmark runner started"
 }
 job_running() { pgrep -f "$TH/verus-runs/(scripts|work-)" >/dev/null 2>&1; }
-paused=0
+paused=0; stopped=0; testing=0
+# (left by a watchdog that was replaced, or by a reboot, in the middle of a job)
+[ -f "$VP/miner.paused" ] && { paused=1; grep -q stopped "$VP/miner.paused" && stopped=1; }
 
 fails=0; started=0; missing=0; n=0
 while :; do
-  [ $((n % 3)) = 0 ] && keep_front
+  if held; then
+    [ $testing = 0 ] && { testing=1; log "testing: the miner, the CPU cores and the app in front are left alone"; }
+  elif [ $testing = 1 ]; then testing=0; n=0; started=0; fails=0; log "testing is over: back to normal"
+  fi
+  [ $testing = 0 ] && [ $((n % 3)) = 0 ] && keep_front
   [ $((n % 5)) = 0 ] && led_up
   [ $((n % 5)) = 0 ] && runner_up
   if [ "$MINER_ENV" = termux ] && job_running; then
     if [ $paused = 0 ]; then paused=1; : > "$VP/miner.paused"; log "benchmark job running: miner paused"; fi
-    miner_running && pkill -f "^$MINER_BIN( |\$)" && log "stopped the miner for the benchmark job"
+    miner_running && pkill -f "^$MINER_BIN( |\$)" && { stopped=1; echo stopped > "$VP/miner.paused"; log "stopped the miner for the benchmark job"; }
     n=$((n + 1)); sleep 60 & wait $!; continue
   elif [ $paused = 1 ]; then paused=0; rm -f "$VP/miner.paused"; started=0; fails=0; log "benchmark job finished: miner resumes"
+    # in Testing nothing below starts it again: put back what was stopped here
+    [ $testing = 1 ] && [ $stopped = 1 ] && ! miner_running && start_miner
+    stopped=0
   fi
   n=$((n + 1))
+  if [ $testing = 1 ]; then sleep 60 & wait $!; continue; fi
   if [ "$MINER_ENV" = termux ]; then
     if miner_running; then
       missing=0
