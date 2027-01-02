@@ -1237,7 +1237,7 @@ function drawCell(tr, c, w, now) {
       nb.addEventListener('click', () => openDrawer(w.name));
       td.appendChild(nb);
       if (w.label) { const s = document.createElement('span'); s.className = 'wname mono'; s.textContent = w.name; s.title = 'Worker name the miner logs in with'; td.appendChild(s); }
-      if (w.dupOf && w.dupOf.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'same phone as ' + w.dupOf.join(', '); s.title = 'Same Android ID: probably one phone under two names. Remove the old one.'; td.appendChild(s); }
+      if (w.dupOf && w.dupOf.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'same phone as ' + w.dupOf.join(', '); s.title = 'Same serial number or Android ID. They become one device by themselves within a few minutes of the phone answering on ADB.'; td.appendChild(s); }
       else if (w.sameName && w.sameName.length) { const s = document.createElement('span'); s.className = 'dupe'; s.textContent = 'name also used by ' + w.sameName.length + ' other'; s.title = SAME_NAME(w); td.appendChild(s); }
       const col = seriesColorFor(w.name);
       if (col) { const k = document.createElement('i'); k.className = 'key'; k.style.background = col; td.appendChild(k); }
@@ -1657,6 +1657,7 @@ function renderAddPanel(result) {
     if (result.error && !result.results) { const b = document.createElement('div'); b.className = 'bad'; b.textContent = String(result.error); r.appendChild(b); }
     const okN = (result.results || []).filter(x => x.ok).length;
     if (okN) { const d = document.createElement('div'); d.textContent = 'Added ' + okN + ' device' + (okN === 1 ? '' : 's') + '.'; r.appendChild(d); }
+    for (const x of (result.results || []).filter(x => x.known)) { const d = document.createElement('div'); d.textContent = x.ip + ' is ' + x.name + ', which was in the list already: it has this address now.'; r.appendChild(d); }
     for (const x of (result.results || []).filter(x => !x.ok)) {
       const d = document.createElement('div'); d.className = 'bad'; d.textContent = (x.name && x.name !== x.ip ? x.name + ': ' : '') + x.error; r.appendChild(d);
     }
@@ -2811,7 +2812,7 @@ function renderDrawer() {
   if (desc) sub.appendChild(document.createTextNode('  ·  ' + desc));
   ttl.appendChild(sub);
   const tg = tagChips(w); tg.style.marginTop = '8px'; tg.style.maxWidth = '100%'; ttl.appendChild(tg);
-  if (w.dupOf && w.dupOf.length) { const x = document.createElement('div'); x.className = 'dr-warn'; x.textContent = 'Same phone (same Android ID) as ' + w.dupOf.join(', ') + '. Probably renamed or added twice: remove the name you no longer use.'; d.appendChild(x); }
+  if (w.dupOf && w.dupOf.length) { const x = document.createElement('div'); x.className = 'dr-warn'; x.textContent = 'Same phone as ' + w.dupOf.join(', ') + ' (serial number or Android ID). They become one device by themselves within a few minutes of the phone answering on ADB.'; d.appendChild(x); }
 
   // actions
   const act = document.createElement('div'); act.className = 'dr-actions';
@@ -2828,6 +2829,15 @@ function renderDrawer() {
     const to = prompt('Name for ' + w.name + ' on the dashboard (empty = use the worker name):', w.label || '');
     if (to === null || to.trim() === (w.label || '')) return;
     await run('Renaming', 'devices/label', { worker: w.name, label: to.trim() }, (r) => r.label ? 'Now shown as ' + r.label + '.' : 'Shown by its worker name again.');
+  });
+  if (!state.demo) btn('Merge with…', 'This is the same phone as another device in the list: make them one', async () => {
+    const t = prompt(dname(w) + ' is the same phone as (name of the device to keep; it gets the history, tags and notes of both):', (w.dupOf || [])[0] || '');
+    if (t === null || !t.trim()) return;
+    const to = state.stats.workers.find(x => x.name === t.trim()) || state.stats.workers.find(x => x.label === t.trim());
+    if (!to || to.name === w.name) { state.drawerMsg = { text: 'No other device is called "' + t.trim() + '".', bad: true }; return renderDrawer(); }
+    if (!confirm('Merge ' + dname(w) + ' into ' + dname(to) + '? This cannot be undone.')) return;
+    const r = await run('Merging', 'devices/merge', { from: w.name, to: to.name }, () => 'Merged into ' + dname(to) + '.');
+    if (r.ok) openDrawer(to.name);
   });
   if (adbOn && screenOn(w)) btn('Screen', 'See and use this phone\'s screen', () => openScreen(w));
   if (adbOn) {

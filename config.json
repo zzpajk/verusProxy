@@ -71,7 +71,8 @@
         "serverPort": 5037,
         "scan": [],
         "scanTimeoutSec": 3,
-        "scanRetries": 1
+        "scanRetries": 1,
+        "autoScanMin": 60
     },
 
     "usb": {
